@@ -71,8 +71,13 @@ echo [7/8] Dashboard users
 
 echo [8/8] Desktop icon
 call desktop_app\build.bat >> "%LOG%" 2>&1 || goto :fail
+if defined SETUP_TEST (
+  echo     SETUP_TEST: installer built, not installed >> "%LOG%"
+  goto :done
+)
 "%ROOT%desktop_app\dist\FinTech360_Setup.exe" --project "%ROOT:~0,-1%" --quiet >> "%LOG%" 2>&1 || goto :fail
 
+:done
 echo.
 echo ============================================================
 echo  Done. Open "FinTech Customer 360" from the desktop.
@@ -80,7 +85,7 @@ echo  First sign-in: the user names and one-time passwords are in
 echo  dashboard\config\initial_credentials.txt  (change at first login)
 echo ============================================================
 echo OK >> "%LOG%"
-pause
+if not defined SETUP_TEST pause
 exit /b 0
 
 :fail
@@ -90,5 +95,5 @@ echo  FAILED - the last lines of setup_new_pc.log:
 powershell -NoProfile -Command "Get-Content -Tail 25 '%LOG%'"
 echo.
 echo  Send setup_new_pc.log to the project owner.
-pause
+if not defined SETUP_TEST pause
 exit /b 1
