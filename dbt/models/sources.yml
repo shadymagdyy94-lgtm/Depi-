@@ -1,0 +1,30 @@
+version: 2
+# 2026-11-28 phase 4: Bronze = schema "bronze", one view/table per source (bronze/ingest_bronze.py locally in
+# warehouse/fintech.duckdb; data/sql/synapse_bronze.sql on Synapse). Source names keep the bronze_ prefix the
+# models use; identifier = the real object name.
+sources:
+  - name: bronze
+    schema: bronze
+    loaded_at_field: ingestion_time
+    freshness:
+      warn_after: {count: 24, period: hour}   # SLA <24h (architecture v1.1 §2)
+      error_after: {count: 26, period: hour}  # one missed load + 2h sensor window
+    tables:
+      - name: bronze_customers
+        identifier: customers
+      - name: bronze_accounts
+        identifier: accounts
+      - name: bronze_cards
+        identifier: cards
+      - name: bronze_loans
+        identifier: loans
+      - name: bronze_installments
+        identifier: installments
+      - name: bronze_collections
+        identifier: collections
+      - name: bronze_limits
+        identifier: limits
+      - name: bronze_customer_snapshots
+        identifier: customer_snapshots
+      - name: bronze_transactions
+        identifier: transactions

@@ -1,0 +1,89 @@
+version: 2
+# Gold marts, phase 7 (architecture v1.2 §13). Reconciliation to Silver = singular tests tests/assert_gold_*.sql
+models:
+  - name: mart_customer360
+    description: Customer 360 - one row per current customer (BR-03); exposure / overdue from the open book only.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+      - name: current_customer_sk
+        data_tests:
+          - not_null
+          - relationships: {to: ref('dim_customer_history'), field: customer_sk}
+      - name: current_risk_band
+        data_tests:
+          - not_null
+          - accepted_values: {values: ['LOW', 'MEDIUM', 'HIGH']}
+      - name: current_credit_score
+        data_tests:
+          - dbt_utils.accepted_range: {min_value: 300, max_value: 850}
+      - name: total_exposure
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range: {min_value: 0}
+      - name: total_overdue_amount
+        data_tests:
+          - dbt_utils.accepted_range: {min_value: 0}
+      - name: limit_utilization_pct
+        data_tests:
+          - dbt_utils.accepted_range: {min_value: 0}
+      - name: has_defaulted_loan
+        data_tests:
+          - accepted_values: {values: [0, 1], quote: false}
+  - name: mart_loan_performance
+    description: Loan performance by disbursement month x product x segment (BR-04) - default rate, NPL ratio, DPD, installments.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns: {combination_of_columns: [cohort_month_sk, product_type, segment]}
+    columns:
+      - name: cohort_month_sk
+        data_tests:
+          - not_null
+          - relationships: {to: ref('dim_date'), field: date_sk}
+      - name: default_rate
+        data_tests:
+          - dbt_utils.accepted_range: {min_value: 0, max_value: 1}
+      - name: npl_ratio
+        data_tests:
+          - dbt_utils.accepted_range: {min_value: 0, max_value: 1}
+      - name: on_time_rate
+        data_tests:
+          - dbt_utils.accepted_range: {min_value: 0, max_value: 1}
+  - name: mart_collections
+    description: Collections by week (Monday) x DPD bucket x action x segment (BR-05); recovery_rate = sum(recovered) / sum(due).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns: {combination_of_columns: [week_start_sk, bucket, action, segment]}
+    columns:
+      - name: week_start_sk
+        data_tests:
+          - not_null
+          - relationships: {to: ref('dim_date'), field: date_sk}
+      - name: bucket
+        data_tests:
+          - accepted_values: {values: ['1-30', '31-60', '61-90', '91-180', '180+']}
+      - name: recovery_rate
+        data_tests:
+          - dbt_utils.accepted_range: {min_value: 0, max_value: 1}
+  - name: mart_risk_migration
+    description: One row per risk-band change between consecutive customer versions (BR-06); supports all six transitions (LOW->HIGH does not occur in the generated history).
+    columns:
+      - name: migration_id
+        data_tests: [unique, not_null]
+      - name: from_customer_sk
+        data_tests:
+          - not_null
+          - relationships: {to: ref('dim_customer_history'), field: customer_sk}
+      - name: from_risk
+        data_tests:
+          - accepted_values: {values: ['LOW', 'MEDIUM', 'HIGH']}
+      - name: to_risk
+        data_tests:
+          - accepted_values: {values: ['LOW', 'MEDIUM', 'HIGH']}
+      - name: direction
+        data_tests:
+          - accepted_values: {values: ['Worsened', 'Improved']}
+      - name: steps
+        data_tests:
+          - accepted_values: {values: [1, 2], quote: false}
+      - name: migration_month_sk
+        data_tests:
+          - relationships: {to: ref('dim_date'), field: date_sk}

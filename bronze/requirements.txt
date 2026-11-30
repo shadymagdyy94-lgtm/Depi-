@@ -1,0 +1,4 @@
+duckdb>=1.1
+azure-storage-file-datalake
+python-dotenv
+pytest

@@ -1,0 +1,66 @@
+version: 2
+# Architecture document v1.1 §7-8, §12 (generic-test arguments in the dbt 1.8 style for dbt-synapse)
+models:
+  - name: dim_customer_history
+    description: SCD2 customers = dbt snapshot versions + back-filled monthly history; half-open [valid_from, valid_to).
+    columns:
+      - name: customer_sk
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests:
+          - not_null
+          # a quarantined customer keeps its last valid version in the dimension (warning, not a stop)
+          - relationships: {to: ref('stg_customers'), field: customer_id, config: {severity: warn}}
+      - name: risk_band
+        data_tests:
+          - accepted_values: {values: ['LOW', 'MEDIUM', 'HIGH']}
+      - name: is_current
+        data_tests:
+          - accepted_values: {values: [0, 1], quote: false}
+  - name: dim_limit_history
+    description: SCD2 credit limits built from the limit events (LEAD over effective_date).
+    columns:
+      - name: limit_sk
+        data_tests: [unique, not_null]
+      - name: credit_limit_egp
+        data_tests:
+          - dbt_utils.accepted_range: {min_value: 0}
+  - name: fct_loans
+    columns:
+      - name: loan_id
+        data_tests: [unique, not_null]
+      - name: customer_sk
+        data_tests:
+          - not_null
+          - relationships: {to: ref('dim_customer_history'), field: customer_sk}
+      - name: disbursement_date_sk
+        data_tests:
+          - relationships: {to: ref('dim_date'), field: date_sk}
+      - name: is_default
+        data_tests:
+          - accepted_values: {values: [0, 1], quote: false}
+  - name: fct_installments
+    columns:
+      - name: installment_id
+        data_tests: [unique, not_null]
+      - name: loan_id
+        data_tests:
+          - relationships: {to: ref('fct_loans'), field: loan_id}
+      - name: customer_sk
+        data_tests:
+          - not_null
+          - relationships: {to: ref('dim_customer_history'), field: customer_sk}
+      - name: due_date_sk
+        data_tests:
+          - relationships: {to: ref('dim_date'), field: date_sk}
+  - name: fct_collections
+    columns:
+      - name: collection_id
+        data_tests: [unique, not_null]
+      - name: loan_id
+        data_tests:
+          - relationships: {to: ref('fct_loans'), field: loan_id}
+      - name: customer_sk
+        data_tests:
+          - not_null
+          - relationships: {to: ref('dim_customer_history'), field: customer_sk}

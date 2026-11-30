@@ -1,0 +1,76 @@
+version: 2
+# Generic-test arguments in the dbt 1.8 style (dbt-synapse). Architecture document v1.1 §12: tests run on the VALID rows; failing rows were moved to *__rejected by SQL.
+models:
+  - name: stg_customers
+    description: Valid customers of the newest extract; national_id / phone / email hashed.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+      - name: risk_band
+        data_tests:
+          - accepted_values:
+              values: ['LOW', 'MEDIUM', 'HIGH']
+      - name: credit_score
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 300
+              max_value: 850
+      - name: national_id_hash
+        data_tests: [not_null]
+  - name: stg_customers__rejected
+    description: Quarantined customers with reject_reason.
+    data_tests:
+      - dbt_utils.expression_is_true:
+          expression: "reject_reason is not null"
+  - name: stg_loans
+    columns:
+      - name: loan_id
+        data_tests: [unique, not_null]
+      - name: loan_amount_egp
+        data_tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              inclusive: false
+      - name: customer_id
+        data_tests:
+          - relationships:
+              to: ref('stg_customers')
+              field: customer_id
+  - name: stg_collections
+    columns:
+      - name: collection_id
+        data_tests: [unique, not_null]
+      - name: dpd_at_action
+        data_tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+  - name: stg_installments
+    columns:
+      - name: installment_id
+        data_tests: [unique, not_null]
+      - name: loan_id
+        data_tests:
+          - relationships:
+              to: ref('stg_loans')
+              field: loan_id
+  - name: stg_limits
+    columns:
+      - name: limit_id
+        data_tests: [unique, not_null]
+  - name: stg_customer_snapshots
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [customer_id, snapshot_date]
+  - name: stg_accounts
+    columns:
+      - name: account_id
+        data_tests: [unique, not_null]
+  - name: stg_cards
+    columns:
+      - name: card_id
+        data_tests: [unique, not_null]
+  - name: stg_transactions
+    columns:
+      - name: transaction_id
+        data_tests: [unique, not_null]

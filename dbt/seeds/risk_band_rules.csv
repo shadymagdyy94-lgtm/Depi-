@@ -1,0 +1,4 @@
+risk_band,rank,min_score,max_score
+LOW,1,680,850
+MEDIUM,2,580,679
+HIGH,3,300,579

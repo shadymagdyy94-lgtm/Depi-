@@ -1,0 +1,23 @@
+# dbt profiles for the project (run dbt from this folder with --profiles-dir .)
+# local  = DuckDB warehouse on this machine (warehouse/fintech.duckdb, schema bronze = views over lake/bronze)
+# synapse = the Azure Synapse Dedicated SQL Pool of the architecture (pip install dbt-synapse; values from Key Vault/env)
+fintech:
+  target: "{{ env_var('DBT_TARGET', 'local') }}"
+  outputs:
+    local:
+      type: duckdb
+      path: "../warehouse/fintech.duckdb"
+      schema: silver
+      threads: 4
+    synapse:
+      type: synapse
+      driver: "ODBC Driver 18 for SQL Server"
+      server: "{{ env_var('SYNAPSE_SERVER', '') }}"
+      port: 1433
+      database: "{{ env_var('SYNAPSE_DATABASE', 'fintech_db') }}"
+      schema: silver
+      authentication: ActiveDirectoryServicePrincipal
+      tenant_id: "{{ env_var('AZURE_TENANT_ID', '') }}"
+      client_id: "{{ env_var('AZURE_CLIENT_ID', '') }}"
+      client_secret: "{{ env_var('AZURE_CLIENT_SECRET', '') }}"
+      threads: 4

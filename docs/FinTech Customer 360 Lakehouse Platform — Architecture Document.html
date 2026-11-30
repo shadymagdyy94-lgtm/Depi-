@@ -1,0 +1,2271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinTech Customer 360 Lakehouse Platform — Architecture Document</title>
+<style>
+  :root {
+    --navy: #0D1B2A;
+    --navy-mid: #1B2E45;
+    --blue: #1565C0;
+    --blue-light: #1E88E5;
+    --sky: #42A5F5;
+    --amber: #F59E0B;
+    --gold: #D4A017;
+    --bronze: #CD7F32;
+    --silver: #9CA3AF;
+    --gold-layer: #D97706;
+    --green: #10B981;
+    --red: #EF4444;
+    --purple: #8B5CF6;
+    --bg: #F8FAFC;
+    --white: #FFFFFF;
+    --text: #1E293B;
+    --text-mid: #475569;
+    --border: #E2E8F0;
+    --shadow: 0 4px 24px rgba(0,0,0,0.10);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text); font-size:14px; line-height:1.7; }
+
+  /* ── PRINT ── */
+  @media print {
+    body { background:#fff; font-size:12px; }
+    .page-break { page-break-before:always; }
+    .no-print { display:none; }
+    .cover { page-break-after:always; }
+    section { page-break-inside:avoid; }
+  }
+
+  /* ── LAYOUT ── */
+  .container { max-width:1200px; margin:0 auto; padding:0 32px; }
+  section { padding:48px 0 32px; }
+  section + section { border-top:2px solid var(--border); }
+
+  /* ── COVER ── */
+  .cover {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 60%, #163353 100%);
+    color:#fff; min-height:100vh; display:flex; flex-direction:column;
+    justify-content:center; padding:80px 60px; position:relative; overflow:hidden;
+  }
+  .cover::before {
+    content:''; position:absolute; top:-200px; right:-200px;
+    width:600px; height:600px; border-radius:50%;
+    background:radial-gradient(circle, rgba(21,101,192,0.3) 0%, transparent 70%);
+  }
+  .cover::after {
+    content:''; position:absolute; bottom:-150px; left:-150px;
+    width:500px; height:500px; border-radius:50%;
+    background:radial-gradient(circle, rgba(245,158,11,0.15) 0%, transparent 70%);
+  }
+  .cover-badge {
+    display:inline-block; background:rgba(245,158,11,0.2); border:1px solid var(--amber);
+    color:var(--amber); padding:6px 16px; border-radius:20px; font-size:12px;
+    font-weight:600; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:24px;
+  }
+  .cover h1 { font-size:48px; font-weight:800; line-height:1.15; margin-bottom:16px; }
+  .cover h1 span { color:var(--amber); }
+  .cover .subtitle { font-size:20px; color:rgba(255,255,255,0.75); margin-bottom:48px; max-width:600px; }
+  .cover-meta { display:grid; grid-template-columns:repeat(3,1fr); gap:24px; max-width:700px; margin-bottom:48px; }
+  .cover-meta-item label { font-size:11px; color:rgba(255,255,255,0.5); text-transform:uppercase; letter-spacing:1px; }
+  .cover-meta-item p { font-size:15px; font-weight:600; color:#fff; margin-top:4px; }
+  .cover-divider { width:80px; height:4px; background:var(--amber); border-radius:2px; margin-bottom:32px; }
+  .cover-stack { display:flex; flex-wrap:wrap; gap:10px; }
+  .tech-pill {
+    background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15);
+    color:rgba(255,255,255,0.85); padding:6px 14px; border-radius:20px; font-size:12px; font-weight:500;
+  }
+
+  /* ── TOC ── */
+  .toc-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px 32px; }
+  .toc-item { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px dashed var(--border); }
+  .toc-num { width:28px; height:28px; border-radius:6px; background:var(--blue); color:#fff;
+    display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; flex-shrink:0; }
+  .toc-title { flex:1; font-size:14px; color:var(--text); font-weight:500; }
+  .toc-page { font-size:12px; color:var(--text-mid); }
+
+  /* ── HEADINGS ── */
+  .section-header { margin-bottom:32px; }
+  .section-num { font-size:12px; font-weight:700; color:var(--blue); text-transform:uppercase;
+    letter-spacing:2px; margin-bottom:8px; }
+  h2 { font-size:28px; font-weight:700; color:var(--navy); margin-bottom:8px; }
+  h3 { font-size:18px; font-weight:700; color:var(--navy-mid); margin:24px 0 12px; }
+  h4 { font-size:15px; font-weight:600; color:var(--blue); margin:16px 0 8px; }
+  .lead { font-size:16px; color:var(--text-mid); max-width:800px; }
+
+  /* ── CARDS ── */
+  .card { background:var(--white); border:1px solid var(--border); border-radius:12px;
+    padding:24px; box-shadow:var(--shadow); }
+  .card-grid { display:grid; gap:20px; }
+  .card-grid-2 { grid-template-columns:1fr 1fr; }
+  .card-grid-3 { grid-template-columns:1fr 1fr 1fr; }
+  .card-grid-4 { grid-template-columns:1fr 1fr 1fr 1fr; }
+
+  /* ── KPI TILES ── */
+  .kpi-tile { background:var(--white); border:1px solid var(--border); border-radius:12px;
+    padding:20px 24px; box-shadow:var(--shadow); border-left:4px solid var(--blue); }
+  .kpi-tile .kpi-val { font-size:36px; font-weight:800; color:var(--navy); line-height:1; margin-bottom:4px; }
+  .kpi-tile .kpi-label { font-size:12px; color:var(--text-mid); font-weight:500; text-transform:uppercase; letter-spacing:1px; }
+  .kpi-tile.amber { border-left-color:var(--amber); }
+  .kpi-tile.green { border-left-color:var(--green); }
+  .kpi-tile.purple { border-left-color:var(--purple); }
+
+  /* ── TABLES ── */
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { background:var(--navy); color:#fff; padding:11px 14px; text-align:left; font-weight:600;
+    font-size:12px; letter-spacing:0.5px; }
+  td { padding:10px 14px; border-bottom:1px solid var(--border); vertical-align:top; }
+  tr:nth-child(even) td { background:#F1F5F9; }
+  tr:hover td { background:#E8F4FD; }
+  .table-wrap { background:var(--white); border-radius:12px; overflow:hidden;
+    box-shadow:var(--shadow); border:1px solid var(--border); }
+
+  /* ── BADGES ── */
+  .badge { display:inline-block; padding:3px 10px; border-radius:12px; font-size:11px; font-weight:700; }
+  .badge-blue { background:#EFF6FF; color:#1D4ED8; }
+  .badge-green { background:#F0FDF4; color:#15803D; }
+  .badge-amber { background:#FFFBEB; color:#B45309; }
+  .badge-red { background:#FEF2F2; color:#B91C1C; }
+  .badge-purple { background:#F5F3FF; color:#6D28D9; }
+  .badge-gray { background:#F8FAFC; color:#475569; }
+
+  /* ── TIMELINE ── */
+  .timeline { position:relative; padding-left:40px; }
+  .timeline::before { content:''; position:absolute; left:14px; top:0; bottom:0; width:2px; background:var(--border); }
+  .timeline-item { position:relative; margin-bottom:28px; }
+  .timeline-dot { position:absolute; left:-32px; top:4px; width:14px; height:14px; border-radius:50%;
+    background:var(--blue); border:3px solid var(--white); box-shadow:0 0 0 2px var(--blue); }
+  .timeline-item.done .timeline-dot { background:var(--green); box-shadow:0 0 0 2px var(--green); }
+  .timeline-item.current .timeline-dot { background:var(--amber); box-shadow:0 0 0 2px var(--amber); }
+  .timeline-label { font-weight:700; font-size:14px; color:var(--navy); margin-bottom:4px; }
+  .timeline-desc { font-size:13px; color:var(--text-mid); }
+
+  /* ── CODE BLOCKS ── */
+  pre { background:#0F172A; color:#E2E8F0; padding:20px; border-radius:10px;
+    font-size:12px; overflow-x:auto; line-height:1.6; margin:12px 0; }
+  .code-label { background:#0F172A; color:#94A3B8; font-size:11px; padding:6px 16px;
+    border-radius:10px 10px 0 0; border-bottom:1px solid #1E293B; font-family:monospace; }
+  pre.attached { border-radius:0 0 10px 10px; margin-top:0; }
+  .kw { color:#818CF8; } /* keywords */
+  .str { color:#34D399; } /* strings */
+  .cm { color:#64748B; } /* comments */
+  .fn { color:#F59E0B; } /* functions */
+  .ty { color:#38BDF8; } /* types */
+  .num { color:#FB923C; } /* numbers */
+
+  /* ── LAYER BADGES ── */
+  .layer-bronze { background:#78350F; color:#FEF3C7; padding:3px 10px; border-radius:4px; font-size:11px; font-weight:700; }
+  .layer-silver { background:#374151; color:#E5E7EB; padding:3px 10px; border-radius:4px; font-size:11px; font-weight:700; }
+  .layer-gold { background:#78350F; color:#FDE68A; padding:3px 10px; border-radius:4px; font-size:11px; font-weight:700;
+    background:linear-gradient(135deg,#92400E,#78350F); }
+
+  /* ── ALERT BOX ── */
+  .alert { padding:16px 20px; border-radius:10px; margin:16px 0; display:flex; gap:12px; align-items:flex-start; }
+  .alert-info { background:#EFF6FF; border-left:4px solid var(--blue); }
+  .alert-warn { background:#FFFBEB; border-left:4px solid var(--amber); }
+  .alert-icon { font-size:18px; flex-shrink:0; margin-top:2px; }
+  .alert-text { font-size:13px; color:var(--text); }
+
+  /* ── PRINT BUTTON ── */
+  .print-btn {
+    position:fixed; bottom:32px; right:32px; background:var(--blue); color:#fff;
+    border:none; padding:14px 24px; border-radius:30px; font-size:14px; font-weight:600;
+    cursor:pointer; box-shadow:0 8px 24px rgba(21,101,192,0.4); z-index:100;
+    transition:all 0.2s;
+  }
+  .print-btn:hover { background:var(--navy); transform:translateY(-2px); }
+
+  /* ── DIAGRAM WRAPPER ── */
+  .diagram-wrap { background:var(--white); border:1px solid var(--border); border-radius:14px;
+    padding:32px; box-shadow:var(--shadow); overflow-x:auto; margin:16px 0; }
+  .diagram-caption { text-align:center; font-size:12px; color:var(--text-mid); font-style:italic; margin-top:12px; }
+
+  /* ── STEP LIST ── */
+  .step-list { counter-reset:steps; }
+  .step-item { counter-increment:steps; display:flex; gap:16px; margin-bottom:16px; }
+  .step-item::before { content:counter(steps); display:flex; align-items:center; justify-content:center;
+    min-width:28px; height:28px; background:var(--blue); color:#fff; border-radius:50%;
+    font-size:12px; font-weight:700; flex-shrink:0; margin-top:2px; }
+  .step-content strong { display:block; font-size:14px; color:var(--navy); margin-bottom:3px; }
+  .step-content span { font-size:13px; color:var(--text-mid); }
+
+  /* ── LEGEND ── */
+  .legend { display:flex; flex-wrap:wrap; gap:16px; margin:12px 0; }
+  .legend-item { display:flex; align-items:center; gap:7px; font-size:12px; color:var(--text-mid); }
+  .legend-box { width:16px; height:16px; border-radius:3px; flex-shrink:0; }
+
+  /* ── PROGRESS BARS ── */
+  .progress-bar { background:#E2E8F0; border-radius:4px; height:8px; overflow:hidden; }
+  .progress-fill { height:100%; border-radius:4px; }
+
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════
+     COVER PAGE
+══════════════════════════════════════════════════════════ -->
+<div class="cover">
+  <div>
+    <div class="cover-badge">DEPI Graduation Project · Data Engineering Track</div>
+    <h1>FinTech Customer<br><span>360°</span> Lakehouse<br>Platform</h1>
+    <p class="subtitle">Architecture Design Document — C4 Model & Technical Specification</p>
+
+    <div class="cover-divider"></div>
+
+    <div class="cover-meta">
+      <div class="cover-meta-item">
+        <label>Document Version</label>
+        <p>v1.0 — Final</p>
+      </div>
+      <div class="cover-meta-item">
+        <label>Date</label>
+        <p>November 2026</p>
+      </div>
+      <div class="cover-meta-item">
+        <label>Classification</label>
+        <p>Academic / Public</p>
+      </div>
+      <div class="cover-meta-item">
+        <label>Program</label>
+        <p>DEPI AI & Data Engineering</p>
+      </div>
+      <div class="cover-meta-item">
+        <label>Methodology</label>
+        <p>C4 Model (Simon Brown)</p>
+      </div>
+      <div class="cover-meta-item">
+        <label>Status</label>
+        <p>✅ Approved for Review</p>
+      </div>
+    </div>
+
+    <p style="color:rgba(255,255,255,0.5);font-size:12px;margin-bottom:12px;text-transform:uppercase;letter-spacing:1px;">Technology Stack</p>
+    <div class="cover-stack">
+      <span class="tech-pill">🐍 Python 3.11</span>
+      <span class="tech-pill">🔵 Azure Data Lake Gen2</span>
+      <span class="tech-pill">⚡ Azure Synapse Analytics</span>
+      <span class="tech-pill">🔄 Apache Airflow 2.x</span>
+      <span class="tech-pill">📐 dbt Core</span>
+      <span class="tech-pill">🗄️ SQL / T-SQL</span>
+      <span class="tech-pill">📊 Power BI</span>
+      <span class="tech-pill">🐙 GitHub</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TABLE OF CONTENTS
+══════════════════════════════════════════════════════════ -->
+<div class="container">
+<section>
+  <div class="section-header">
+    <div class="section-num">Index</div>
+    <h2>Table of Contents</h2>
+  </div>
+  <div class="toc-grid">
+    <div class="toc-item"><div class="toc-num">01</div><span class="toc-title">Executive Summary</span></div>
+    <div class="toc-item"><div class="toc-num">02</div><span class="toc-title">Business Requirements & KPIs</span></div>
+    <div class="toc-item"><div class="toc-num">03</div><span class="toc-title">C4 Level 1 — System Context</span></div>
+    <div class="toc-item"><div class="toc-num">04</div><span class="toc-title">C4 Level 2 — Container Diagram</span></div>
+    <div class="toc-item"><div class="toc-num">05</div><span class="toc-title">C4 Level 3 — Component Diagrams</span></div>
+    <div class="toc-item"><div class="toc-num">06</div><span class="toc-title">Medallion Lakehouse Architecture</span></div>
+    <div class="toc-item"><div class="toc-num">07</div><span class="toc-title">Data Model — Dimensional Design</span></div>
+    <div class="toc-item"><div class="toc-num">08</div><span class="toc-title">SCD Type 2 — Historical Tracking</span></div>
+    <div class="toc-item"><div class="toc-num">09</div><span class="toc-title">dbt Model Lineage & Structure</span></div>
+    <div class="toc-item"><div class="toc-num">10</div><span class="toc-title">Airflow DAG — Orchestration Design</span></div>
+    <div class="toc-item"><div class="toc-num">11</div><span class="toc-title">Azure Infrastructure Architecture</span></div>
+    <div class="toc-item"><div class="toc-num">12</div><span class="toc-title">Data Quality Framework</span></div>
+    <div class="toc-item"><div class="toc-num">13</div><span class="toc-title">Semantic Layer & Data Marts</span></div>
+    <div class="toc-item"><div class="toc-num">14</div><span class="toc-title">Reporting Layer — Power BI</span></div>
+    <div class="toc-item"><div class="toc-num">15</div><span class="toc-title">Source-to-Target Mapping</span></div>
+    <div class="toc-item"><div class="toc-num">16</div><span class="toc-title">Project Roadmap</span></div>
+    <div class="toc-item"><div class="toc-num">17</div><span class="toc-title">Risks & Mitigation</span></div>
+    <div class="toc-item"><div class="toc-num">18</div><span class="toc-title">Technology Stack Summary</span></div>
+    <div class="toc-item"><div class="toc-num">19</div><span class="toc-title">Glossary</span></div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     01. EXECUTIVE SUMMARY
+══════════════════════════════════════════════════════════ -->
+<section>
+  <div class="section-header">
+    <div class="section-num">Section 01</div>
+    <h2>Executive Summary</h2>
+    <p class="lead">A unified, cloud-native data platform that provides a 360° view of every FinTech customer — their history, risk profile, loan performance, and collections exposure — in near real-time.</p>
+  </div>
+
+  <div class="card-grid card-grid-4" style="margin-bottom:32px;">
+    <div class="kpi-tile">
+      <div class="kpi-val">4</div>
+      <div class="kpi-label">Source Domains</div>
+    </div>
+    <div class="kpi-tile amber">
+      <div class="kpi-val">3</div>
+      <div class="kpi-label">Lakehouse Layers</div>
+    </div>
+    <div class="kpi-tile green">
+      <div class="kpi-val">&lt;24h</div>
+      <div class="kpi-label">Data Freshness SLA</div>
+    </div>
+    <div class="kpi-tile purple">
+      <div class="kpi-val">&gt;95%</div>
+      <div class="kpi-label">Pipeline Reliability</div>
+    </div>
+  </div>
+
+  <div class="card-grid card-grid-2">
+    <div class="card">
+      <h4>🎯 Project Mission</h4>
+      <p>Build an enterprise-grade data lakehouse on <strong>Microsoft Azure</strong> that consolidates FinTech customer data from multiple operational systems, applies medallion architecture (Bronze → Silver → Gold), and delivers a Customer 360 view to business stakeholders via Power BI dashboards.</p>
+      <br>
+      <p>The platform enables <strong>point-in-time analytics</strong>, <strong>historical tracking via SCD Type 2</strong>, and <strong>risk migration monitoring</strong> — critical capabilities for any modern financial institution.</p>
+    </div>
+    <div class="card">
+      <h4>🏗️ Architectural Approach</h4>
+      <p>The architecture follows the <strong>Medallion Lakehouse pattern</strong> (Delta Lake concept applied to Azure), combined with the <strong>C4 Model</strong> for documentation clarity across all abstraction levels.</p>
+      <br>
+      <p><strong>dbt</strong> serves as the transformation backbone, handling staging, intermediate business logic, SCD snapshots, and gold-layer marts. <strong>Apache Airflow</strong> orchestrates the full pipeline end-to-end. All infrastructure runs on <strong>Microsoft Azure</strong>.</p>
+    </div>
+  </div>
+
+  <div class="alert alert-info" style="margin-top:20px;">
+    <div class="alert-icon">📌</div>
+    <div class="alert-text"><strong>Architecture Style:</strong> This document follows the <strong>C4 Model by Simon Brown</strong> — four levels of abstraction: System Context → Container → Component → Code. Each level progressively reveals more technical detail, allowing different stakeholders to consume the right level of information.</div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     02. BUSINESS REQUIREMENTS
+══════════════════════════════════════════════════════════ -->
+<section>
+  <div class="section-header">
+    <div class="section-num">Section 02</div>
+    <h2>Business Requirements &amp; KPIs</h2>
+    <p class="lead">What the business needs to achieve and how we measure success.</p>
+  </div>
+
+  <div class="table-wrap" style="margin-bottom:28px;">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Business Requirement</th><th>Priority</th><th>Addressed By</th><th>KPI</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>BR-01</strong></td>
+          <td>Track full customer attribute history (name, risk band, credit limit changes)</td>
+          <td><span class="badge badge-red">Critical</span></td>
+          <td>SCD Type 2 via dbt Snapshots</td>
+          <td>100% historical record coverage</td>
+        </tr>
+        <tr>
+          <td><strong>BR-02</strong></td>
+          <td>Point-in-time reporting — query customer state at any past date</td>
+          <td><span class="badge badge-red">Critical</span></td>
+          <td>Silver Layer with valid_from / valid_to columns</td>
+          <td>Query latency &lt; 5s for PIT queries</td>
+        </tr>
+        <tr>
+          <td><strong>BR-03</strong></td>
+          <td>Unified Customer 360 view — single record per customer with all KPIs</td>
+          <td><span class="badge badge-red">Critical</span></td>
+          <td>mart_customer360 (Gold Layer)</td>
+          <td>100% customer completeness in mart</td>
+        </tr>
+        <tr>
+          <td><strong>BR-04</strong></td>
+          <td>Loan portfolio performance analytics (DPD, overdue trend, tenor)</td>
+          <td><span class="badge badge-blue">High</span></td>
+          <td>mart_loan_performance, Fact Loans</td>
+          <td>Daily refresh, accuracy &gt; 99%</td>
+        </tr>
+        <tr>
+          <td><strong>BR-05</strong></td>
+          <td>Collections analytics — DPD buckets, recovery rate, overdue trend</td>
+          <td><span class="badge badge-blue">High</span></td>
+          <td>mart_collections</td>
+          <td>Recovery rate tracked weekly</td>
+        </tr>
+        <tr>
+          <td><strong>BR-06</strong></td>
+          <td>Risk migration tracking (Low→Medium, Medium→High, High→Low)</td>
+          <td><span class="badge badge-blue">High</span></td>
+          <td>mart_risk_migration, int_customer_risk</td>
+          <td>Transition count tracked monthly</td>
+        </tr>
+        <tr>
+          <td><strong>BR-07</strong></td>
+          <td>Credit limit history — track every limit change with effective dates</td>
+          <td><span class="badge badge-amber">Medium</span></td>
+          <td>Dim Limit History (SCD2)</td>
+          <td>Zero missed limit events</td>
+        </tr>
+        <tr>
+          <td><strong>BR-08</strong></td>
+          <td>Pipeline reliability and data freshness monitoring</td>
+          <td><span class="badge badge-amber">Medium</span></td>
+          <td>dbt Tests + Freshness Checks + Airflow Alerts</td>
+          <td>Pipeline success &gt;95%, freshness &lt;24h</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Success Metrics Dashboard</h3>
+  <div class="card-grid card-grid-4">
+    <div class="card" style="text-align:center;border-top:4px solid var(--blue);">
+      <div style="font-size:32px;margin-bottom:8px;">💯</div>
+      <div style="font-size:22px;font-weight:800;color:var(--navy);">100%</div>
+      <div style="font-size:12px;color:var(--text-mid);">Historical Tracking Coverage</div>
+    </div>
+    <div class="card" style="text-align:center;border-top:4px solid var(--green);">
+      <div style="font-size:32px;margin-bottom:8px;">🎯</div>
+      <div style="font-size:22px;font-weight:800;color:var(--navy);">&gt;95%</div>
+      <div style="font-size:12px;color:var(--text-mid);">Pipeline Success Rate</div>
+    </div>
+    <div class="card" style="text-align:center;border-top:4px solid var(--amber);">
+      <div style="font-size:32px;margin-bottom:8px;">⚡</div>
+      <div style="font-size:22px;font-weight:800;color:var(--navy);">&lt;24h</div>
+      <div style="font-size:12px;color:var(--text-mid);">Data Freshness SLA</div>
+    </div>
+    <div class="card" style="text-align:center;border-top:4px solid var(--purple);">
+      <div style="font-size:32px;margin-bottom:8px;">🛡️</div>
+      <div style="font-size:22px;font-weight:800;color:var(--navy);">360°</div>
+      <div style="font-size:12px;color:var(--text-mid);">Customer View Completeness</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     03. C4 LEVEL 1 — SYSTEM CONTEXT
+══════════════════════════════════════════════════════════ -->
+<section class="page-break">
+  <div class="section-header">
+    <div class="section-num">Section 03</div>
+    <h2>C4 Level 1 — System Context Diagram</h2>
+    <p class="lead">The highest-level view: who interacts with the system, and what external systems it depends on.</p>
+  </div>
+
+  <div class="alert alert-info">
+    <div class="alert-icon">ℹ️</div>
+    <div class="alert-text"><strong>C4 Level 1 — System Context:</strong> Shows the FinTech Customer 360 Platform as a single box in the center, surrounded by its users (people) and the external systems it integrates with. No internal details are visible at this level.</div>
+  </div>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 1000 620" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:1000px;display:block;margin:0 auto;">
+      <defs>
+        <marker id="arr" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+        </marker>
+        <marker id="arr-blue" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" fill="#1565C0"/>
+        </marker>
+        <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="3" stdDeviation="4" flood-opacity="0.12"/>
+        </filter>
+      </defs>
+
+      <!-- Background zones -->
+      <rect x="20" y="20" width="960" height="580" rx="16" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+      <text x="500" y="46" text-anchor="middle" font-size="13" fill="#94A3B8" font-weight="600" font-family="Segoe UI,sans-serif">SYSTEM CONTEXT — C4 Level 1</text>
+
+      <!-- ── CENTER SYSTEM ── -->
+      <rect x="340" y="220" width="320" height="160" rx="12" fill="#1565C0" filter="url(#shadow)"/>
+      <rect x="340" y="220" width="320" height="38" rx="12" fill="#0D47A1"/>
+      <rect x="340" y="246" width="320" height="12" fill="#0D47A1"/>
+      <text x="500" y="244" text-anchor="middle" font-size="13" fill="#BFDBFE" font-weight="700" font-family="Segoe UI,sans-serif">[Software System]</text>
+      <text x="500" y="276" text-anchor="middle" font-size="17" fill="white" font-weight="800" font-family="Segoe UI,sans-serif">FinTech Customer 360</text>
+      <text x="500" y="297" text-anchor="middle" font-size="12" fill="#BFDBFE" font-family="Segoe UI,sans-serif">Lakehouse Platform</text>
+      <text x="500" y="325" text-anchor="middle" font-size="11" fill="#93C5FD" font-family="Segoe UI,sans-serif">Azure-based data lakehouse providing</text>
+      <text x="500" y="341" text-anchor="middle" font-size="11" fill="#93C5FD" font-family="Segoe UI,sans-serif">360° customer view, risk analytics,</text>
+      <text x="500" y="357" text-anchor="middle" font-size="11" fill="#93C5FD" font-family="Segoe UI,sans-serif">loan performance &amp; collections insights</text>
+
+      <!-- ── USERS (Persons) ── -->
+      <!-- Business Analyst -->
+      <circle cx="130" cy="160" r="22" fill="#E8F4FD" stroke="#1565C0" stroke-width="2"/>
+      <text x="130" y="165" text-anchor="middle" font-size="20">👤</text>
+      <rect x="68" y="192" width="124" height="58" rx="8" fill="white" stroke="#CBD5E1" stroke-width="1.5"/>
+      <text x="130" y="210" text-anchor="middle" font-size="12" font-weight="700" fill="#1E293B" font-family="Segoe UI,sans-serif">Business Analyst</text>
+      <text x="130" y="226" text-anchor="middle" font-size="10" fill="#64748B" font-family="Segoe UI,sans-serif">Accesses dashboards &amp;</text>
+      <text x="130" y="239" text-anchor="middle" font-size="10" fill="#64748B" font-family="Segoe UI,sans-serif">KPI reports in Power BI</text>
+
+      <!-- Risk Manager -->
+      <circle cx="130" cy="390" r="22" fill="#F5F3FF" stroke="#8B5CF6" stroke-width="2"/>
+      <text x="130" y="395" text-anchor="middle" font-size="20">🛡️</text>
+      <rect x="68" y="422" width="124" height="58" rx="8" fill="white" stroke="#CBD5E1" stroke-width="1.5"/>
+      <text x="130" y="440" text-anchor="middle" font-size="12" font-weight="700" fill="#1E293B" font-family="Segoe UI,sans-serif">Risk Manager</text>
+      <text x="130" y="456" text-anchor="middle" font-size="10" fill="#64748B" font-family="Segoe UI,sans-serif">Monitors credit risk,</text>
+      <text x="130" y="469" text-anchor="middle" font-size="10" fill="#64748B" font-family="Segoe UI,sans-serif">migrations &amp; scoring</text>
+
+      <!-- Data Engineer -->
+      <circle cx="870" cy="160" r="22" fill="#F0FDF4" stroke="#10B981" stroke-width="2"/>
+      <text x="870" y="165" text-anchor="middle" font-size="20">⚙️</text>
+      <rect x="808" y="192" width="124" height="58" rx="8" fill="white" stroke="#CBD5E1" stroke-width="1.5"/>
+      <text x="870" y="210" text-anchor="middle" font-size="12" font-weight="700" fill="#1E293B" font-family="Segoe UI,sans-serif">Data Engineer</text>
+      <text x="870" y="226" text-anchor="middle" font-size="10" fill="#64748B" font-family="Segoe UI,sans-serif">Builds &amp; maintains</text>
+      <text x="870" y="239" text-anchor="middle" font-size="10" fill="#64748B" font-family="Segoe UI,sans-serif">pipelines, dbt models</text>
+
+      <!-- Collections Team -->
+      <circle cx="870" cy="390" r="22" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2"/>
+      <text x="870" y="395" text-anchor="middle" font-size="20">📋</text>
+      <rect x="808" y="422" width="124" height="58" rx="8" fill="white" stroke="#CBD5E1" stroke-width="1.5"/>
+      <text x="870" y="440" text-anchor="middle" font-size="12" font-weight="700" fill="#1E293B" font-family="Segoe UI,sans-serif">Collections Team</text>
+      <text x="870" y="456" text-anchor="middle" font-size="10" fill="#64748B" font-family="Segoe UI,sans-serif">Tracks DPD buckets,</text>
+      <text x="870" y="469" text-anchor="middle" font-size="10" fill="#64748B" font-family="Segoe UI,sans-serif">recovery performance</text>
+
+      <!-- ── EXTERNAL SYSTEMS ── -->
+      <!-- Source: Operational DB -->
+      <rect x="68" y="540" width="380" height="50" rx="8" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="6,3"/>
+      <text x="258" y="563" text-anchor="middle" font-size="12" font-weight="700" fill="#475569" font-family="Segoe UI,sans-serif">[External System]  Operational Database</text>
+      <text x="258" y="579" text-anchor="middle" font-size="11" fill="#94A3B8" font-family="Segoe UI,sans-serif">Customers, Loans, Collections, Limits (CSV/API)</text>
+
+      <!-- Sink: Power BI -->
+      <rect x="552" y="540" width="380" height="50" rx="8" fill="#FFF7ED" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="6,3"/>
+      <text x="742" y="563" text-anchor="middle" font-size="12" font-weight="700" fill="#92400E" font-family="Segoe UI,sans-serif">[External System]  Microsoft Power BI</text>
+      <text x="742" y="579" text-anchor="middle" font-size="11" fill="#B45309" font-family="Segoe UI,sans-serif">Executive &amp; operational dashboards (4 views)</text>
+
+      <!-- ── ARROWS: Users to System ── -->
+      <line x1="192" y1="210" x2="338" y2="278" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#arr)"/>
+      <text x="255" y="234" text-anchor="middle" font-size="10" fill="#94A3B8" font-family="Segoe UI,sans-serif">views reports</text>
+
+      <line x1="192" y1="435" x2="338" y2="340" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#arr)"/>
+      <text x="250" y="405" text-anchor="middle" font-size="10" fill="#94A3B8" font-family="Segoe UI,sans-serif">queries risk data</text>
+
+      <line x1="808" y1="215" x2="662" y2="280" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#arr)"/>
+      <text x="745" y="235" text-anchor="middle" font-size="10" fill="#94A3B8" font-family="Segoe UI,sans-serif">deploys pipelines</text>
+
+      <line x1="808" y1="440" x2="662" y2="345" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#arr)"/>
+      <text x="748" y="410" text-anchor="middle" font-size="10" fill="#94A3B8" font-family="Segoe UI,sans-serif">views collections</text>
+
+      <!-- Arrows: External Systems to Platform -->
+      <line x1="258" y1="540" x2="430" y2="382" stroke="#1565C0" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#arr-blue)"/>
+      <text x="310" y="490" text-anchor="middle" font-size="10" fill="#1565C0" font-family="Segoe UI,sans-serif" transform="rotate(-28,310,490)">daily CSV / API ingestion</text>
+
+      <line x1="742" y1="540" x2="590" y2="382" stroke="#F59E0B" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#arr)"/>
+      <text x="680" y="490" text-anchor="middle" font-size="10" fill="#D97706" font-family="Segoe UI,sans-serif" transform="rotate(28,680,490)">Gold layer datasets</text>
+
+    </svg>
+    <p class="diagram-caption">Figure 1 — C4 Level 1: System Context — FinTech Customer 360 Lakehouse Platform and its actors</p>
+  </div>
+
+  <div class="card-grid card-grid-2" style="margin-top:16px;">
+    <div class="card">
+      <h4>👥 System Users</h4>
+      <ul style="list-style:none;padding:0;">
+        <li style="padding:6px 0;border-bottom:1px solid var(--border);">🔵 <strong>Business Analyst</strong> — Power BI consumers, executive dashboards</li>
+        <li style="padding:6px 0;border-bottom:1px solid var(--border);">🛡️ <strong>Risk Manager</strong> — credit risk & score migration monitoring</li>
+        <li style="padding:6px 0;border-bottom:1px solid var(--border);">⚙️ <strong>Data Engineer</strong> — pipeline development, dbt model maintenance</li>
+        <li style="padding:6px 0;">📋 <strong>Collections Team</strong> — DPD buckets, recovery rate tracking</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>🔌 External System Integrations</h4>
+      <ul style="list-style:none;padding:0;">
+        <li style="padding:6px 0;border-bottom:1px solid var(--border);">📂 <strong>Operational Database</strong> — Source of truth for Customers, Loans, Collections, Limits (CSV / API)</li>
+        <li style="padding:6px 0;border-bottom:1px solid var(--border);">📊 <strong>Microsoft Power BI</strong> — Consumption layer; reads from Gold / Semantic layer</li>
+        <li style="padding:6px 0;">🐙 <strong>GitHub</strong> — Source control for dbt models, Airflow DAGs, Python scripts</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     04. C4 LEVEL 2 — CONTAINER DIAGRAM
+══════════════════════════════════════════════════════════ -->
+<section class="page-break">
+  <div class="section-header">
+    <div class="section-num">Section 04</div>
+    <h2>C4 Level 2 — Container Diagram</h2>
+    <p class="lead">Zoom into the platform: the deployable units (containers) that make up the system and how they communicate.</p>
+  </div>
+
+  <div class="alert alert-info">
+    <div class="alert-icon">ℹ️</div>
+    <div class="alert-text"><strong>C4 Level 2 — Container:</strong> A "container" is any deployable unit — an application, database, service, or storage. Each container runs separately and communicates over well-defined interfaces (APIs, file storage, SQL connections).</div>
+  </div>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 1100 800" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:1100px;display:block;margin:0 auto;">
+      <defs>
+        <marker id="arr2" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/></marker>
+        <marker id="arr2b" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#1565C0"/></marker>
+        <marker id="arr2g" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#10B981"/></marker>
+        <marker id="arr2a" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#F59E0B"/></marker>
+        <filter id="sh2"><feDropShadow dx="0" dy="2" stdDeviation="4" flood-opacity="0.1"/></filter>
+      </defs>
+
+      <!-- Background -->
+      <rect x="10" y="10" width="1080" height="780" rx="16" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+
+      <!-- Azure boundary box -->
+      <rect x="40" y="60" width="860" height="680" rx="12" fill="none" stroke="#0078D4" stroke-width="2" stroke-dasharray="10,5"/>
+      <rect x="60" y="52" width="210" height="22" rx="4" fill="#EFF6FF"/>
+      <text x="165" y="67" text-anchor="middle" font-size="12" font-weight="700" fill="#0078D4" font-family="Segoe UI,sans-serif">Microsoft Azure Boundary</text>
+
+      <!-- ── ROW 1: Source & Ingestion ── -->
+      <!-- Source System (External) -->
+      <rect x="930" y="80" width="150" height="100" rx="8" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="6,3"/>
+      <text x="1005" y="118" text-anchor="middle" font-size="11" font-weight="700" fill="#475569" font-family="Segoe UI,sans-serif">Source Systems</text>
+      <text x="1005" y="133" text-anchor="middle" font-size="10" fill="#94A3B8" font-family="Segoe UI,sans-serif">[External]</text>
+      <text x="1005" y="150" text-anchor="middle" font-size="10" fill="#94A3B8" font-family="Segoe UI,sans-serif">CSV / REST API</text>
+      <text x="1005" y="165" text-anchor="middle" font-size="10" fill="#94A3B8" font-family="Segoe UI,sans-serif">Operational DB</text>
+
+      <!-- Python Data Generator -->
+      <rect x="80" y="80" width="175" height="110" rx="8" fill="#1565C0" filter="url(#sh2)"/>
+      <text x="168" y="104" text-anchor="middle" font-size="10" fill="#93C5FD" font-family="Segoe UI,sans-serif">[Python Script]</text>
+      <text x="168" y="121" text-anchor="middle" font-size="13" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">Data Generator</text>
+      <text x="168" y="137" text-anchor="middle" font-size="10" fill="#93C5FD" font-family="Segoe UI,sans-serif">faker + pandas</text>
+      <text x="168" y="153" text-anchor="middle" font-size="10" fill="#93C5FD" font-family="Segoe UI,sans-serif">Generates synthetic</text>
+      <text x="168" y="166" text-anchor="middle" font-size="10" fill="#93C5FD" font-family="Segoe UI,sans-serif">FinTech datasets</text>
+
+      <!-- Azure Data Factory / Ingestion -->
+      <rect x="310" y="80" width="175" height="110" rx="8" fill="#0078D4" filter="url(#sh2)"/>
+      <text x="398" y="104" text-anchor="middle" font-size="10" fill="#93C5FD" font-family="Segoe UI,sans-serif">[Azure Service]</text>
+      <text x="398" y="121" text-anchor="middle" font-size="13" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">Azure Data Factory</text>
+      <text x="398" y="137" text-anchor="middle" font-size="10" fill="#93C5FD" font-family="Segoe UI,sans-serif">Ingestion Layer</text>
+      <text x="398" y="153" text-anchor="middle" font-size="10" fill="#93C5FD" font-family="Segoe UI,sans-serif">Copies raw files</text>
+      <text x="398" y="166" text-anchor="middle" font-size="10" fill="#93C5FD" font-family="Segoe UI,sans-serif">to ADLS Bronze zone</text>
+
+      <!-- Airflow -->
+      <rect x="545" y="80" width="175" height="110" rx="8" fill="#017CEE" filter="url(#sh2)"/>
+      <text x="633" y="104" text-anchor="middle" font-size="10" fill="#93C5FD" font-family="Segoe UI,sans-serif">[Container: AKS]</text>
+      <text x="633" y="121" text-anchor="middle" font-size="13" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">Apache Airflow</text>
+      <text x="633" y="137" text-anchor="middle" font-size="10" fill="#93C5FD" font-family="Segoe UI,sans-serif">Orchestration Engine</text>
+      <text x="633" y="153" text-anchor="middle" font-size="10" fill="#93C5FD" font-family="Segoe UI,sans-serif">DAG-based pipeline</text>
+      <text x="633" y="166" text-anchor="middle" font-size="10" fill="#93C5FD" font-family="Segoe UI,sans-serif">scheduling &amp; monitoring</text>
+
+      <!-- ── ROW 2: Storage Layers ── -->
+      <!-- Bronze ADLS -->
+      <rect x="80" y="260" width="200" height="130" rx="8" fill="#78350F" filter="url(#sh2)"/>
+      <text x="180" y="284" text-anchor="middle" font-size="10" fill="#FEF3C7" font-family="Segoe UI,sans-serif">[ADLS Gen2 Container]</text>
+      <text x="180" y="301" text-anchor="middle" font-size="13" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">🥉 Bronze Layer</text>
+      <text x="180" y="318" text-anchor="middle" font-size="10" fill="#FDE68A" font-family="Segoe UI,sans-serif">Raw daily snapshots</text>
+      <text x="180" y="334" text-anchor="middle" font-size="10" fill="#FDE68A" font-family="Segoe UI,sans-serif">Parquet / Delta format</text>
+      <text x="180" y="350" text-anchor="middle" font-size="10" fill="#FDE68A" font-family="Segoe UI,sans-serif">No transformation</text>
+      <text x="180" y="366" text-anchor="middle" font-size="10" fill="#FDE68A" font-family="Segoe UI,sans-serif">Partitioned by snapshot_date</text>
+
+      <!-- Silver Synapse -->
+      <rect x="340" y="260" width="200" height="130" rx="8" fill="#374151" filter="url(#sh2)"/>
+      <text x="440" y="284" text-anchor="middle" font-size="10" fill="#D1D5DB" font-family="Segoe UI,sans-serif">[Azure Synapse SQL Pool]</text>
+      <text x="440" y="301" text-anchor="middle" font-size="13" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">🥈 Silver Layer</text>
+      <text x="440" y="318" text-anchor="middle" font-size="10" fill="#D1D5DB" font-family="Segoe UI,sans-serif">SCD Type 2 history</text>
+      <text x="440" y="334" text-anchor="middle" font-size="10" fill="#D1D5DB" font-family="Segoe UI,sans-serif">Customer &amp; Limit dims</text>
+      <text x="440" y="350" text-anchor="middle" font-size="10" fill="#D1D5DB" font-family="Segoe UI,sans-serif">Data quality validated</text>
+      <text x="440" y="366" text-anchor="middle" font-size="10" fill="#D1D5DB" font-family="Segoe UI,sans-serif">Business rules applied</text>
+
+      <!-- Gold Synapse -->
+      <rect x="600" y="260" width="200" height="130" rx="8" fill="#78350F" filter="url(#sh2)"
+            style="background:linear-gradient(135deg,#92400E,#78350F)"/>
+      <text x="700" y="284" text-anchor="middle" font-size="10" fill="#FDE68A" font-family="Segoe UI,sans-serif">[Azure Synapse SQL Pool]</text>
+      <text x="700" y="301" text-anchor="middle" font-size="13" font-weight="700" fill="#FFD700" font-family="Segoe UI,sans-serif">🥇 Gold Layer</text>
+      <text x="700" y="318" text-anchor="middle" font-size="10" fill="#FDE68A" font-family="Segoe UI,sans-serif">Customer 360 Mart</text>
+      <text x="700" y="334" text-anchor="middle" font-size="10" fill="#FDE68A" font-family="Segoe UI,sans-serif">Loan Performance Mart</text>
+      <text x="700" y="350" text-anchor="middle" font-size="10" fill="#FDE68A" font-family="Segoe UI,sans-serif">Collections Mart</text>
+      <text x="700" y="366" text-anchor="middle" font-size="10" fill="#FDE68A" font-family="Segoe UI,sans-serif">Risk Migration Mart</text>
+
+      <!-- ── ROW 3: Transformation & Reporting ── -->
+      <!-- dbt -->
+      <rect x="200" y="470" width="200" height="130" rx="8" fill="#FF694B" filter="url(#sh2)"/>
+      <text x="300" y="494" text-anchor="middle" font-size="10" fill="#FFE4DC" font-family="Segoe UI,sans-serif">[Container: dbt Core]</text>
+      <text x="300" y="511" text-anchor="middle" font-size="14" font-weight="800" fill="white" font-family="Segoe UI,sans-serif">dbt</text>
+      <text x="300" y="528" text-anchor="middle" font-size="12" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">Transformation Engine</text>
+      <text x="300" y="545" text-anchor="middle" font-size="10" fill="#FFE4DC" font-family="Segoe UI,sans-serif">Staging → Snapshots</text>
+      <text x="300" y="561" text-anchor="middle" font-size="10" fill="#FFE4DC" font-family="Segoe UI,sans-serif">→ Intermediate → Marts</text>
+      <text x="300" y="577" text-anchor="middle" font-size="10" fill="#FFE4DC" font-family="Segoe UI,sans-serif">Tests + Freshness checks</text>
+
+      <!-- Azure Synapse Analytics Engine -->
+      <rect x="460" y="470" width="200" height="130" rx="8" fill="#0078D4" filter="url(#sh2)"/>
+      <text x="560" y="494" text-anchor="middle" font-size="10" fill="#93C5FD" font-family="Segoe UI,sans-serif">[Azure Synapse]</text>
+      <text x="560" y="511" text-anchor="middle" font-size="13" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">Synapse Analytics</text>
+      <text x="560" y="528" text-anchor="middle" font-size="10" fill="#93C5FD" font-family="Segoe UI,sans-serif">Serverless SQL Pool</text>
+      <text x="560" y="545" text-anchor="middle" font-size="10" fill="#93C5FD" font-family="Segoe UI,sans-serif">T-SQL query engine</text>
+      <text x="560" y="561" text-anchor="middle" font-size="10" fill="#93C5FD" font-family="Segoe UI,sans-serif">MERGE for SCD2</text>
+      <text x="560" y="577" text-anchor="middle" font-size="10" fill="#93C5FD" font-family="Segoe UI,sans-serif">Linked to ADLS Gen2</text>
+
+      <!-- Power BI (External) -->
+      <rect x="930" y="470" width="150" height="130" rx="8" fill="#FFF7ED" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="6,3"/>
+      <text x="1005" y="503" text-anchor="middle" font-size="20">📊</text>
+      <text x="1005" y="525" text-anchor="middle" font-size="11" font-weight="700" fill="#92400E" font-family="Segoe UI,sans-serif">Power BI</text>
+      <text x="1005" y="541" text-anchor="middle" font-size="10" fill="#B45309" font-family="Segoe UI,sans-serif">[External]</text>
+      <text x="1005" y="557" text-anchor="middle" font-size="10" fill="#B45309" font-family="Segoe UI,sans-serif">4 Dashboards</text>
+      <text x="1005" y="573" text-anchor="middle" font-size="10" fill="#B45309" font-family="Segoe UI,sans-serif">DirectQuery / Import</text>
+      <text x="1005" y="589" text-anchor="middle" font-size="10" fill="#B45309" font-family="Segoe UI,sans-serif">from Gold Layer</text>
+
+      <!-- GitHub -->
+      <rect x="80" y="660" width="175" height="80" rx="8" fill="#24292E" filter="url(#sh2)"/>
+      <text x="168" y="694" text-anchor="middle" font-size="11" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">🐙 GitHub</text>
+      <text x="168" y="711" text-anchor="middle" font-size="10" fill="#94A3B8" font-family="Segoe UI,sans-serif">Version Control</text>
+      <text x="168" y="726" text-anchor="middle" font-size="10" fill="#94A3B8" font-family="Segoe UI,sans-serif">dbt + Airflow + Python</text>
+
+      <!-- Azure Monitor -->
+      <rect x="310" y="660" width="175" height="80" rx="8" fill="#0078D4" filter="url(#sh2)"/>
+      <text x="398" y="694" text-anchor="middle" font-size="11" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">📡 Azure Monitor</text>
+      <text x="398" y="711" text-anchor="middle" font-size="10" fill="#93C5FD" font-family="Segoe UI,sans-serif">Logging &amp; Alerting</text>
+      <text x="398" y="726" text-anchor="middle" font-size="10" fill="#93C5FD" font-family="Segoe UI,sans-serif">Email + Teams alerts</text>
+
+      <!-- ── ARROWS ── -->
+      <!-- Source → Generator -->
+      <line x1="930" y1="130" x2="780" y2="130" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr2)"/>
+      <text x="855" y="122" text-anchor="middle" font-size="9" fill="#94A3B8" font-family="Segoe UI,sans-serif">raw data</text>
+
+      <!-- Generator → ADF -->
+      <line x1="255" y1="135" x2="308" y2="135" stroke="#1565C0" stroke-width="1.5" marker-end="url(#arr2b)"/>
+      <text x="282" y="127" text-anchor="middle" font-size="9" fill="#1565C0" font-family="Segoe UI,sans-serif">CSV files</text>
+
+      <!-- ADF → Bronze -->
+      <line x1="398" y1="190" x2="250" y2="260" stroke="#CD7F32" stroke-width="1.5" marker-end="url(#arr2)"/>
+      <text x="310" y="234" text-anchor="middle" font-size="9" fill="#CD7F32" font-family="Segoe UI,sans-serif">ingest raw</text>
+
+      <!-- Airflow → ADF (triggers) -->
+      <line x1="545" y1="130" x2="487" y2="130" stroke="#017CEE" stroke-width="1.5" marker-end="url(#arr2b)"/>
+      <text x="516" y="122" text-anchor="middle" font-size="9" fill="#017CEE" font-family="Segoe UI,sans-serif">triggers</text>
+
+      <!-- Bronze → Silver -->
+      <line x1="280" y1="325" x2="338" y2="325" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr2)"/>
+      <text x="310" y="316" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">transform</text>
+
+      <!-- Silver → Gold -->
+      <line x1="540" y1="325" x2="598" y2="325" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr2)"/>
+      <text x="570" y="316" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">aggregate</text>
+
+      <!-- dbt → Silver -->
+      <line x1="300" y1="470" x2="390" y2="390" stroke="#FF694B" stroke-width="1.5" marker-end="url(#arr2)"/>
+      <text x="324" y="438" text-anchor="middle" font-size="9" fill="#FF694B" font-family="Segoe UI,sans-serif">writes models</text>
+
+      <!-- dbt → Gold -->
+      <line x1="380" y1="535" x2="598" y2="380" stroke="#FF694B" stroke-width="1.5" marker-end="url(#arr2)"/>
+      <text x="510" y="440" text-anchor="middle" font-size="9" fill="#FF694B" font-family="Segoe UI,sans-serif">gold marts</text>
+
+      <!-- Synapse → dbt (reads) -->
+      <line x1="460" y1="535" x2="400" y2="535" stroke="#0078D4" stroke-width="1.5" marker-end="url(#arr2b)"/>
+      <text x="430" y="526" text-anchor="middle" font-size="9" fill="#0078D4" font-family="Segoe UI,sans-serif">SQL</text>
+
+      <!-- Gold → Power BI -->
+      <line x1="800" y1="345" x2="928" y2="510" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="6,3" marker-end="url(#arr2a)"/>
+      <text x="882" y="430" text-anchor="middle" font-size="9" fill="#D97706" font-family="Segoe UI,sans-serif">DirectQuery</text>
+
+      <!-- Airflow → Synapse -->
+      <line x1="590" y1="190" x2="560" y2="468" stroke="#017CEE" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr2b)"/>
+      <text x="600" y="340" text-anchor="middle" font-size="9" fill="#017CEE" font-family="Segoe UI,sans-serif">orchestrates</text>
+
+      <!-- GitHub → Airflow -->
+      <line x1="168" y1="660" x2="590" y2="190" stroke="#24292E" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arr2)"/>
+    </svg>
+    <p class="diagram-caption">Figure 2 — C4 Level 2: Container Diagram — All deployable components of the FinTech Customer 360 Platform</p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     05. C4 LEVEL 3 — COMPONENT DIAGRAM (dbt)
+══════════════════════════════════════════════════════════ -->
+<section class="page-break">
+  <div class="section-header">
+    <div class="section-num">Section 05</div>
+    <h2>C4 Level 3 — Component Diagrams</h2>
+    <p class="lead">Zoom into the dbt Transformation Engine container to reveal its internal components and data model layers.</p>
+  </div>
+
+  <h3>5.1 — dbt Container: Internal Components</h3>
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 1000 480" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:1000px;display:block;margin:0 auto;">
+      <defs>
+        <marker id="arr3" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/></marker>
+        <filter id="sh3"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/></filter>
+      </defs>
+
+      <rect x="10" y="10" width="980" height="460" rx="14" fill="#FFF7F5" stroke="#FF694B" stroke-width="2" stroke-dasharray="10,5"/>
+      <text x="80" y="34" font-size="12" font-weight="700" fill="#FF694B" font-family="Segoe UI,sans-serif">dbt Transformation Engine [Container: dbt Core]</text>
+
+      <!-- Layer 1: Staging -->
+      <rect x="40" y="60" width="880" height="85" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.5"/>
+      <text x="60" y="82" font-size="11" font-weight="700" fill="#1D4ED8" font-family="Segoe UI,sans-serif">Layer 1: STAGING — models/staging/</text>
+
+      <rect x="60" y="92" width="160" height="45" rx="6" fill="#1565C0" filter="url(#sh3)"/>
+      <text x="140" y="111" text-anchor="middle" font-size="11" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">stg_customers</text>
+      <text x="140" y="127" text-anchor="middle" font-size="9" fill="#93C5FD" font-family="Segoe UI,sans-serif">rename + cast columns</text>
+
+      <rect x="240" y="92" width="160" height="45" rx="6" fill="#1565C0" filter="url(#sh3)"/>
+      <text x="320" y="111" text-anchor="middle" font-size="11" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">stg_loans</text>
+      <text x="320" y="127" text-anchor="middle" font-size="9" fill="#93C5FD" font-family="Segoe UI,sans-serif">standardize types</text>
+
+      <rect x="420" y="92" width="160" height="45" rx="6" fill="#1565C0" filter="url(#sh3)"/>
+      <text x="500" y="111" text-anchor="middle" font-size="11" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">stg_collections</text>
+      <text x="500" y="127" text-anchor="middle" font-size="9" fill="#93C5FD" font-family="Segoe UI,sans-serif">data standardization</text>
+
+      <rect x="600" y="92" width="160" height="45" rx="6" fill="#1565C0" filter="url(#sh3)"/>
+      <text x="680" y="111" text-anchor="middle" font-size="11" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">stg_limits</text>
+      <text x="680" y="127" text-anchor="middle" font-size="9" fill="#93C5FD" font-family="Segoe UI,sans-serif">type casting</text>
+
+      <!-- Layer 2: Snapshots -->
+      <rect x="40" y="165" width="880" height="85" rx="8" fill="#F5F3FF" stroke="#8B5CF6" stroke-width="1.5"/>
+      <text x="60" y="187" font-size="11" font-weight="700" fill="#6D28D9" font-family="Segoe UI,sans-serif">Layer 2: SNAPSHOTS (SCD2) — snapshots/</text>
+
+      <rect x="60" y="197" width="200" height="45" rx="6" fill="#6D28D9" filter="url(#sh3)"/>
+      <text x="160" y="216" text-anchor="middle" font-size="11" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">customer_history_snapshot</text>
+      <text x="160" y="232" text-anchor="middle" font-size="9" fill="#DDD6FE" font-family="Segoe UI,sans-serif">valid_from / valid_to / is_current</text>
+
+      <rect x="280" y="197" width="200" height="45" rx="6" fill="#6D28D9" filter="url(#sh3)"/>
+      <text x="380" y="216" text-anchor="middle" font-size="11" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">limit_history_snapshot</text>
+      <text x="380" y="232" text-anchor="middle" font-size="9" fill="#DDD6FE" font-family="Segoe UI,sans-serif">tracks credit limit changes</text>
+
+      <!-- Layer 3: Intermediate -->
+      <rect x="40" y="270" width="880" height="85" rx="8" fill="#F0FDF4" stroke="#6EE7B7" stroke-width="1.5"/>
+      <text x="60" y="292" font-size="11" font-weight="700" fill="#15803D" font-family="Segoe UI,sans-serif">Layer 3: INTERMEDIATE — models/intermediate/</text>
+
+      <rect x="60" y="302" width="175" height="45" rx="6" fill="#15803D" filter="url(#sh3)"/>
+      <text x="148" y="321" text-anchor="middle" font-size="11" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">int_customer_history</text>
+      <text x="148" y="337" text-anchor="middle" font-size="9" fill="#A7F3D0" font-family="Segoe UI,sans-serif">PIT business logic</text>
+
+      <rect x="255" y="302" width="175" height="45" rx="6" fill="#15803D" filter="url(#sh3)"/>
+      <text x="343" y="321" text-anchor="middle" font-size="11" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">int_limit_history</text>
+      <text x="343" y="337" text-anchor="middle" font-size="9" fill="#A7F3D0" font-family="Segoe UI,sans-serif">limit change rules</text>
+
+      <rect x="450" y="302" width="175" height="45" rx="6" fill="#15803D" filter="url(#sh3)"/>
+      <text x="538" y="321" text-anchor="middle" font-size="11" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">int_customer_risk</text>
+      <text x="538" y="337" text-anchor="middle" font-size="9" fill="#A7F3D0" font-family="Segoe UI,sans-serif">risk migration logic</text>
+
+      <!-- Layer 4: Marts -->
+      <rect x="40" y="375" width="880" height="75" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.5"/>
+      <text x="60" y="397" font-size="11" font-weight="700" fill="#B45309" font-family="Segoe UI,sans-serif">Layer 4: GOLD MARTS — models/marts/</text>
+
+      <rect x="60" y="407" width="155" height="35" rx="6" fill="#B45309" filter="url(#sh3)"/>
+      <text x="138" y="429" text-anchor="middle" font-size="10" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">mart_customer360</text>
+
+      <rect x="230" y="407" width="175" height="35" rx="6" fill="#B45309" filter="url(#sh3)"/>
+      <text x="318" y="429" text-anchor="middle" font-size="10" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">mart_loan_performance</text>
+
+      <rect x="420" y="407" width="155" height="35" rx="6" fill="#B45309" filter="url(#sh3)"/>
+      <text x="498" y="429" text-anchor="middle" font-size="10" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">mart_collections</text>
+
+      <rect x="590" y="407" width="175" height="35" rx="6" fill="#B45309" filter="url(#sh3)"/>
+      <text x="678" y="429" text-anchor="middle" font-size="10" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">mart_risk_migration</text>
+
+      <!-- Flow arrows between layers -->
+      <line x1="500" y1="145" x2="250" y2="197" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
+      <line x1="500" y1="145" x2="380" y2="197" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
+      <line x1="250" y1="242" x2="300" y2="302" stroke="#8B5CF6" stroke-width="1.5" marker-end="url(#arr3)"/>
+      <line x1="380" y1="242" x2="343" y2="302" stroke="#8B5CF6" stroke-width="1.5" marker-end="url(#arr3)"/>
+      <line x1="148" y1="347" x2="318" y2="407" stroke="#10B981" stroke-width="1.5" marker-end="url(#arr3)"/>
+      <line x1="343" y1="347" x2="498" y2="407" stroke="#10B981" stroke-width="1.5" marker-end="url(#arr3)"/>
+      <line x1="538" y1="347" x2="678" y2="407" stroke="#10B981" stroke-width="1.5" marker-end="url(#arr3)"/>
+    </svg>
+    <p class="diagram-caption">Figure 3 — C4 Level 3: dbt Internal Components — 4 transformation layers from staging to gold marts</p>
+  </div>
+
+  <h3>5.2 — Airflow Container: DAG Components</h3>
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 1000 200" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:1000px;display:block;margin:0 auto;">
+      <defs>
+        <marker id="arr4" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#017CEE"/></marker>
+      </defs>
+
+      <rect x="10" y="10" width="980" height="180" rx="14" fill="#EFF6FF" stroke="#017CEE" stroke-width="2" stroke-dasharray="10,5"/>
+      <text x="80" y="34" font-size="12" font-weight="700" fill="#017CEE" font-family="Segoe UI,sans-serif">Airflow DAG: fintech_customer360_pipeline [Daily @ 02:00 UTC]</text>
+
+      <!-- Tasks as boxes -->
+      <rect x="30" y="55" width="100" height="55" rx="6" fill="#017CEE"/>
+      <text x="80" y="78" text-anchor="middle" font-size="9" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">extract_sources</text>
+      <text x="80" y="93" text-anchor="middle" font-size="8" fill="#93C5FD" font-family="Segoe UI,sans-serif">PythonOperator</text>
+      <text x="80" y="104" text-anchor="middle" font-size="8" fill="#93C5FD" font-family="Segoe UI,sans-serif">fetches CSV/API</text>
+
+      <rect x="150" y="55" width="100" height="55" rx="6" fill="#78350F"/>
+      <text x="200" y="78" text-anchor="middle" font-size="9" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">load_bronze</text>
+      <text x="200" y="93" text-anchor="middle" font-size="8" fill="#FDE68A" font-family="Segoe UI,sans-serif">PythonOperator</text>
+      <text x="200" y="104" text-anchor="middle" font-size="8" fill="#FDE68A" font-family="Segoe UI,sans-serif">copy to ADLS</text>
+
+      <rect x="270" y="55" width="100" height="55" rx="6" fill="#B91C1C"/>
+      <text x="320" y="78" text-anchor="middle" font-size="9" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">data_quality</text>
+      <text x="320" y="93" text-anchor="middle" font-size="8" fill="#FCA5A5" font-family="Segoe UI,sans-serif">BashOperator</text>
+      <text x="320" y="104" text-anchor="middle" font-size="8" fill="#FCA5A5" font-family="Segoe UI,sans-serif">dbt source tests</text>
+
+      <rect x="390" y="55" width="100" height="55" rx="6" fill="#6D28D9"/>
+      <text x="440" y="78" text-anchor="middle" font-size="9" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">dbt_snapshots</text>
+      <text x="440" y="93" text-anchor="middle" font-size="8" fill="#DDD6FE" font-family="Segoe UI,sans-serif">BashOperator</text>
+      <text x="440" y="104" text-anchor="middle" font-size="8" fill="#DDD6FE" font-family="Segoe UI,sans-serif">SCD2 execution</text>
+
+      <rect x="510" y="55" width="100" height="55" rx="6" fill="#1565C0"/>
+      <text x="560" y="78" text-anchor="middle" font-size="9" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">dbt_staging</text>
+      <text x="560" y="93" text-anchor="middle" font-size="8" fill="#93C5FD" font-family="Segoe UI,sans-serif">BashOperator</text>
+      <text x="560" y="104" text-anchor="middle" font-size="8" fill="#93C5FD" font-family="Segoe UI,sans-serif">stg_* models</text>
+
+      <rect x="630" y="55" width="100" height="55" rx="6" fill="#374151"/>
+      <text x="680" y="78" text-anchor="middle" font-size="9" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">dbt_intermediate</text>
+      <text x="680" y="93" text-anchor="middle" font-size="8" fill="#D1D5DB" font-family="Segoe UI,sans-serif">BashOperator</text>
+      <text x="680" y="104" text-anchor="middle" font-size="8" fill="#D1D5DB" font-family="Segoe UI,sans-serif">int_* models</text>
+
+      <rect x="750" y="55" width="100" height="55" rx="6" fill="#B45309"/>
+      <text x="800" y="78" text-anchor="middle" font-size="9" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">dbt_gold</text>
+      <text x="800" y="93" text-anchor="middle" font-size="8" fill="#FDE68A" font-family="Segoe UI,sans-serif">BashOperator</text>
+      <text x="800" y="104" text-anchor="middle" font-size="8" fill="#FDE68A" font-family="Segoe UI,sans-serif">mart_* models</text>
+
+      <rect x="870" y="55" width="100" height="55" rx="6" fill="#047857"/>
+      <text x="920" y="78" text-anchor="middle" font-size="9" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">refresh_powerbi</text>
+      <text x="920" y="93" text-anchor="middle" font-size="8" fill="#A7F3D0" font-family="Segoe UI,sans-serif">PythonOperator</text>
+      <text x="920" y="104" text-anchor="middle" font-size="8" fill="#A7F3D0" font-family="Segoe UI,sans-serif">trigger dataset refresh</text>
+
+      <!-- Arrows -->
+      <line x1="130" y1="82" x2="150" y2="82" stroke="#017CEE" stroke-width="2" marker-end="url(#arr4)"/>
+      <line x1="250" y1="82" x2="270" y2="82" stroke="#017CEE" stroke-width="2" marker-end="url(#arr4)"/>
+      <line x1="370" y1="82" x2="390" y2="82" stroke="#017CEE" stroke-width="2" marker-end="url(#arr4)"/>
+      <line x1="490" y1="82" x2="510" y2="82" stroke="#017CEE" stroke-width="2" marker-end="url(#arr4)"/>
+      <line x1="610" y1="82" x2="630" y2="82" stroke="#017CEE" stroke-width="2" marker-end="url(#arr4)"/>
+      <line x1="730" y1="82" x2="750" y2="82" stroke="#017CEE" stroke-width="2" marker-end="url(#arr4)"/>
+      <line x1="850" y1="82" x2="870" y2="82" stroke="#017CEE" stroke-width="2" marker-end="url(#arr4)"/>
+
+      <!-- Status labels -->
+      <text x="80" y="140" text-anchor="middle" font-size="9" fill="#64748B" font-family="Segoe UI,sans-serif">T+0</text>
+      <text x="200" y="140" text-anchor="middle" font-size="9" fill="#64748B" font-family="Segoe UI,sans-serif">T+5min</text>
+      <text x="320" y="140" text-anchor="middle" font-size="9" fill="#64748B" font-family="Segoe UI,sans-serif">T+15min</text>
+      <text x="440" y="140" text-anchor="middle" font-size="9" fill="#64748B" font-family="Segoe UI,sans-serif">T+25min</text>
+      <text x="560" y="140" text-anchor="middle" font-size="9" fill="#64748B" font-family="Segoe UI,sans-serif">T+35min</text>
+      <text x="680" y="140" text-anchor="middle" font-size="9" fill="#64748B" font-family="Segoe UI,sans-serif">T+45min</text>
+      <text x="800" y="140" text-anchor="middle" font-size="9" fill="#64748B" font-family="Segoe UI,sans-serif">T+60min</text>
+      <text x="920" y="140" text-anchor="middle" font-size="9" fill="#64748B" font-family="Segoe UI,sans-serif">T+75min</text>
+
+      <!-- Total duration -->
+      <line x1="30" y1="165" x2="970" y2="165" stroke="#E2E8F0" stroke-width="1"/>
+      <text x="500" y="183" text-anchor="middle" font-size="10" fill="#94A3B8" font-family="Segoe UI,sans-serif">Total estimated pipeline duration: ~90 minutes | Daily trigger: 02:00 UTC | SLA: complete before 06:00 UTC</text>
+    </svg>
+    <p class="diagram-caption">Figure 4 — Airflow DAG: 8-step sequential pipeline with estimated task durations</p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     06. MEDALLION LAKEHOUSE ARCHITECTURE
+══════════════════════════════════════════════════════════ -->
+<section class="page-break">
+  <div class="section-header">
+    <div class="section-num">Section 06</div>
+    <h2>Medallion Lakehouse Architecture</h2>
+    <p class="lead">The Bronze → Silver → Gold pattern applied to Azure infrastructure, with clear responsibilities and data contracts at each layer.</p>
+  </div>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 1000 400" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:1000px;display:block;margin:0 auto;">
+      <defs>
+        <marker id="arr5" markerWidth="12" markerHeight="8" refX="10" refY="4" orient="auto"><polygon points="0 0, 12 4, 0 8" fill="#6B7280"/></marker>
+      </defs>
+
+      <rect x="10" y="10" width="980" height="380" rx="14" fill="#F8FAFC" stroke="#E2E8F0"/>
+
+      <!-- Source zone -->
+      <rect x="20" y="40" width="130" height="310" rx="8" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/>
+      <text x="85" y="65" text-anchor="middle" font-size="12" font-weight="700" fill="#475569" font-family="Segoe UI,sans-serif">SOURCE</text>
+      <text x="85" y="80" text-anchor="middle" font-size="10" fill="#94A3B8" font-family="Segoe UI,sans-serif">Operational</text>
+
+      <!-- Source entities (cylinders) -->
+      <ellipse cx="85" cy="115" rx="40" ry="12" fill="#CBD5E1"/>
+      <rect x="45" y="115" width="80" height="40" fill="#CBD5E1"/>
+      <ellipse cx="85" cy="155" rx="40" ry="12" fill="#94A3B8"/>
+      <text x="85" y="140" text-anchor="middle" font-size="9" font-weight="700" fill="#1E293B" font-family="Segoe UI,sans-serif">customers.csv</text>
+
+      <ellipse cx="85" cy="195" rx="40" ry="12" fill="#CBD5E1"/>
+      <rect x="45" y="195" width="80" height="40" fill="#CBD5E1"/>
+      <ellipse cx="85" cy="235" rx="40" ry="12" fill="#94A3B8"/>
+      <text x="85" y="220" text-anchor="middle" font-size="9" font-weight="700" fill="#1E293B" font-family="Segoe UI,sans-serif">loans.csv</text>
+
+      <ellipse cx="85" cy="275" rx="40" ry="12" fill="#CBD5E1"/>
+      <rect x="45" y="275" width="80" height="40" fill="#CBD5E1"/>
+      <ellipse cx="85" cy="315" rx="40" ry="12" fill="#94A3B8"/>
+      <text x="85" y="300" text-anchor="middle" font-size="9" font-weight="700" fill="#1E293B" font-family="Segoe UI,sans-serif">collections.csv</text>
+
+      <!-- Ingestion arrow -->
+      <line x1="150" y1="195" x2="195" y2="195" stroke="#6B7280" stroke-width="2" marker-end="url(#arr5)"/>
+      <text x="172" y="186" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">ingest</text>
+
+      <!-- BRONZE zone -->
+      <rect x="195" y="40" width="185" height="310" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+      <text x="288" y="62" text-anchor="middle" font-size="13" font-weight="800" fill="#92400E" font-family="Segoe UI,sans-serif">🥉 BRONZE</text>
+      <text x="288" y="77" text-anchor="middle" font-size="10" fill="#B45309" font-family="Segoe UI,sans-serif">Azure Data Lake Gen2</text>
+
+      <rect x="210" y="88" width="155" height="80" rx="6" fill="white" stroke="#D97706"/>
+      <text x="288" y="106" text-anchor="middle" font-size="11" font-weight="700" fill="#92400E" font-family="Segoe UI,sans-serif">bronze_customers</text>
+      <text x="288" y="122" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">+ ingestion_time</text>
+      <text x="288" y="136" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">+ source_file</text>
+      <text x="288" y="150" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">+ snapshot_date</text>
+      <text x="288" y="162" text-anchor="middle" font-size="9" fill="#D97706" font-family="Segoe UI,sans-serif">NO transformation</text>
+
+      <rect x="210" y="178" width="155" height="60" rx="6" fill="white" stroke="#D97706"/>
+      <text x="288" y="196" text-anchor="middle" font-size="11" font-weight="700" fill="#92400E" font-family="Segoe UI,sans-serif">bronze_loans</text>
+      <text x="288" y="212" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">raw parquet partition</text>
+      <text x="288" y="226" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">by snapshot_date</text>
+
+      <rect x="210" y="250" width="155" height="60" rx="6" fill="white" stroke="#D97706"/>
+      <text x="288" y="268" text-anchor="middle" font-size="11" font-weight="700" fill="#92400E" font-family="Segoe UI,sans-serif">bronze_collections</text>
+      <text x="288" y="284" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">bronze_limits</text>
+      <text x="288" y="298" text-anchor="middle" font-size="9" fill="#D97706" font-family="Segoe UI,sans-serif">audit trail preserved</text>
+
+      <!-- Bronze → Silver arrow -->
+      <line x1="380" y1="195" x2="425" y2="195" stroke="#374151" stroke-width="2" marker-end="url(#arr5)"/>
+      <text x="402" y="183" text-anchor="middle" font-size="9" fill="#374151" font-family="Segoe UI,sans-serif">dbt</text>
+      <text x="402" y="195" text-anchor="middle" font-size="9" fill="#374151" font-family="Segoe UI,sans-serif">snapshot</text>
+
+      <!-- SILVER zone -->
+      <rect x="425" y="40" width="185" height="310" rx="8" fill="#F8FAFC" stroke="#6B7280" stroke-width="2"/>
+      <text x="518" y="62" text-anchor="middle" font-size="13" font-weight="800" fill="#374151" font-family="Segoe UI,sans-serif">🥈 SILVER</text>
+      <text x="518" y="77" text-anchor="middle" font-size="10" fill="#6B7280" font-family="Segoe UI,sans-serif">Azure Synapse SQL Pool</text>
+
+      <rect x="440" y="88" width="155" height="90" rx="6" fill="white" stroke="#6B7280"/>
+      <text x="518" y="107" text-anchor="middle" font-size="10" font-weight="700" fill="#1E293B" font-family="Segoe UI,sans-serif">dim_customer_history</text>
+      <text x="518" y="122" text-anchor="middle" font-size="9" fill="#374151" font-family="Segoe UI,sans-serif">SCD Type 2</text>
+      <text x="518" y="136" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">valid_from TIMESTAMP</text>
+      <text x="518" y="150" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">valid_to  TIMESTAMP</text>
+      <text x="518" y="164" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">is_current BOOLEAN</text>
+
+      <rect x="440" y="188" width="155" height="80" rx="6" fill="white" stroke="#6B7280"/>
+      <text x="518" y="207" text-anchor="middle" font-size="10" font-weight="700" fill="#1E293B" font-family="Segoe UI,sans-serif">dim_limit_history</text>
+      <text x="518" y="222" text-anchor="middle" font-size="9" fill="#374151" font-family="Segoe UI,sans-serif">SCD Type 2</text>
+      <text x="518" y="237" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">credit limit tracking</text>
+      <text x="518" y="252" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">per effective period</text>
+
+      <rect x="440" y="278" width="155" height="60" rx="6" fill="white" stroke="#6B7280"/>
+      <text x="518" y="296" text-anchor="middle" font-size="10" font-weight="700" fill="#1E293B" font-family="Segoe UI,sans-serif">fct_loans</text>
+      <text x="518" y="311" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">fct_installments</text>
+      <text x="518" y="326" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">fct_collections</text>
+
+      <!-- Silver → Gold arrow -->
+      <line x1="610" y1="195" x2="655" y2="195" stroke="#B45309" stroke-width="2" marker-end="url(#arr5)"/>
+      <text x="632" y="183" text-anchor="middle" font-size="9" fill="#B45309" font-family="Segoe UI,sans-serif">dbt</text>
+      <text x="632" y="195" text-anchor="middle" font-size="9" fill="#B45309" font-family="Segoe UI,sans-serif">marts</text>
+
+      <!-- GOLD zone -->
+      <rect x="655" y="40" width="185" height="310" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="2"/>
+      <text x="748" y="62" text-anchor="middle" font-size="13" font-weight="800" fill="#B45309" font-family="Segoe UI,sans-serif">🥇 GOLD</text>
+      <text x="748" y="77" text-anchor="middle" font-size="10" fill="#D97706" font-family="Segoe UI,sans-serif">Azure Synapse SQL Pool</text>
+
+      <rect x="670" y="88" width="155" height="60" rx="6" fill="white" stroke="#D97706"/>
+      <text x="748" y="107" text-anchor="middle" font-size="10" font-weight="700" fill="#92400E" font-family="Segoe UI,sans-serif">mart_customer360</text>
+      <text x="748" y="122" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">Complete customer view</text>
+      <text x="748" y="137" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">all KPIs in one record</text>
+
+      <rect x="670" y="158" width="155" height="60" rx="6" fill="white" stroke="#D97706"/>
+      <text x="748" y="177" text-anchor="middle" font-size="10" font-weight="700" fill="#92400E" font-family="Segoe UI,sans-serif">mart_loan_performance</text>
+      <text x="748" y="192" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">DPD, tenor, status</text>
+      <text x="748" y="207" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">payment performance</text>
+
+      <rect x="670" y="228" width="155" height="60" rx="6" fill="white" stroke="#D97706"/>
+      <text x="748" y="247" text-anchor="middle" font-size="10" font-weight="700" fill="#92400E" font-family="Segoe UI,sans-serif">mart_collections</text>
+      <text x="748" y="262" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">recovery rate, bucket</text>
+      <text x="748" y="277" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">overdue trend</text>
+
+      <rect x="670" y="298" width="155" height="40" rx="6" fill="white" stroke="#D97706"/>
+      <text x="748" y="317" text-anchor="middle" font-size="10" font-weight="700" fill="#92400E" font-family="Segoe UI,sans-serif">mart_risk_migration</text>
+      <text x="748" y="330" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">Low→Med→High</text>
+
+      <!-- Gold → PowerBI arrow -->
+      <line x1="840" y1="195" x2="880" y2="195" stroke="#F59E0B" stroke-width="2" marker-end="url(#arr5)"/>
+      <text x="860" y="184" text-anchor="middle" font-size="9" fill="#D97706" font-family="Segoe UI,sans-serif">Power</text>
+      <text x="860" y="196" text-anchor="middle" font-size="9" fill="#D97706" font-family="Segoe UI,sans-serif">BI</text>
+
+      <!-- PowerBI box -->
+      <rect x="880" y="140" width="100" height="110" rx="8" fill="#FFF7ED" stroke="#F59E0B"/>
+      <text x="930" y="175" text-anchor="middle" font-size="20" font-family="Segoe UI,sans-serif">📊</text>
+      <text x="930" y="196" text-anchor="middle" font-size="10" font-weight="700" fill="#92400E" font-family="Segoe UI,sans-serif">Power BI</text>
+      <text x="930" y="211" text-anchor="middle" font-size="9" fill="#B45309" font-family="Segoe UI,sans-serif">4 Dashboards</text>
+      <text x="930" y="225" text-anchor="middle" font-size="9" fill="#B45309" font-family="Segoe UI,sans-serif">DirectQuery</text>
+
+    </svg>
+    <p class="diagram-caption">Figure 5 — Medallion Architecture: Bronze (raw) → Silver (SCD2 history) → Gold (business marts) → Power BI</p>
+  </div>
+
+  <div class="card-grid card-grid-3" style="margin-top:16px;">
+    <div class="card" style="border-left:4px solid #CD7F32;">
+      <h4>🥉 Bronze Layer</h4>
+      <p><strong>Purpose:</strong> Immutable raw copy. Never overwritten.</p>
+      <ul style="margin-top:8px;padding-left:16px;font-size:13px;">
+        <li>Parquet / Delta format on ADLS Gen2</li>
+        <li>Partitioned by <code>snapshot_date</code></li>
+        <li>Audit columns: <code>ingestion_time</code>, <code>source_file</code></li>
+        <li>Zero transformation applied</li>
+        <li>Full historical replay capability</li>
+      </ul>
+    </div>
+    <div class="card" style="border-left:4px solid #9CA3AF;">
+      <h4>🥈 Silver Layer</h4>
+      <p><strong>Purpose:</strong> Cleaned, historized, business-rule-applied data.</p>
+      <ul style="margin-top:8px;padding-left:16px;font-size:13px;">
+        <li>SCD Type 2 for Customers &amp; Limits</li>
+        <li>Data quality validated by dbt tests</li>
+        <li>Point-in-time query capability</li>
+        <li>Fact tables (Loans, Collections, Installments)</li>
+        <li>Synapse SQL Pool storage</li>
+      </ul>
+    </div>
+    <div class="card" style="border-left:4px solid #D97706;">
+      <h4>🥇 Gold Layer</h4>
+      <p><strong>Purpose:</strong> Business-ready aggregated marts. Consumer-facing.</p>
+      <ul style="margin-top:8px;padding-left:16px;font-size:13px;">
+        <li>mart_customer360 (most critical)</li>
+        <li>mart_loan_performance</li>
+        <li>mart_collections</li>
+        <li>mart_risk_migration</li>
+        <li>Directly consumed by Power BI</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     07. DATA MODEL
+══════════════════════════════════════════════════════════ -->
+<section class="page-break">
+  <div class="section-header">
+    <div class="section-num">Section 07</div>
+    <h2>Data Model — Dimensional Design (Star Schema)</h2>
+    <p class="lead">The Silver layer follows a Star Schema with Slowly Changing Dimensions (SCD2) for historical accuracy.</p>
+  </div>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 900 560" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:900px;display:block;margin:0 auto;">
+      <defs>
+        <marker id="arrm" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/></marker>
+        <filter id="shm"><feDropShadow dx="0" dy="2" stdDeviation="4" flood-opacity="0.1"/></filter>
+      </defs>
+
+      <rect x="10" y="10" width="880" height="540" rx="14" fill="#F8FAFC" stroke="#E2E8F0"/>
+      <text x="450" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#94A3B8" font-family="Segoe UI,sans-serif">STAR SCHEMA — Silver Layer</text>
+
+      <!-- dim_customer_history (SCD2) — LEFT -->
+      <rect x="30" y="80" width="195" height="285" rx="8" fill="#EFF6FF" stroke="#1565C0" stroke-width="2" filter="url(#shm)"/>
+      <rect x="30" y="80" width="195" height="34" rx="8" fill="#1565C0"/>
+      <rect x="30" y="102" width="195" height="12" rx="0" fill="#1565C0"/>
+      <text x="128" y="102" text-anchor="middle" font-size="10" fill="#93C5FD" font-family="Segoe UI,sans-serif">[SCD Type 2]  Dimension</text>
+      <text x="128" y="120" text-anchor="middle" font-size="12" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">dim_customer_history</text>
+      <line x1="30" y1="130" x2="225" y2="130" stroke="#CBD5E1"/>
+      <text x="45" y="148" font-size="10" fill="#1565C0" font-weight="700" font-family="Segoe UI,sans-serif">PK  customer_sk</text>
+      <text x="45" y="163" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">NK  customer_id</text>
+      <line x1="30" y1="170" x2="225" y2="170" stroke="#E2E8F0"/>
+      <text x="45" y="186" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">    full_name</text>
+      <text x="45" y="201" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">    national_id</text>
+      <text x="45" y="216" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">    risk_band</text>
+      <text x="45" y="231" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">    credit_score</text>
+      <text x="45" y="246" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">    segment</text>
+      <text x="45" y="261" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">    city</text>
+      <line x1="30" y1="268" x2="225" y2="268" stroke="#E2E8F0"/>
+      <text x="45" y="284" font-size="10" fill="#6D28D9" font-weight="700" font-family="Segoe UI,sans-serif">SCD valid_from</text>
+      <text x="45" y="299" font-size="10" fill="#6D28D9" font-weight="700" font-family="Segoe UI,sans-serif">SCD valid_to</text>
+      <text x="45" y="314" font-size="10" fill="#6D28D9" font-weight="700" font-family="Segoe UI,sans-serif">SCD is_current</text>
+      <text x="45" y="354" font-size="9" fill="#94A3B8" font-family="Segoe UI,sans-serif">Tracks: name, risk_band,</text>
+      <text x="45" y="367" font-size="9" fill="#94A3B8" font-family="Segoe UI,sans-serif">score changes over time</text>
+
+      <!-- dim_date — TOP CENTER -->
+      <rect x="340" y="50" width="220" height="160" rx="8" fill="#F0FDF4" stroke="#10B981" stroke-width="2" filter="url(#shm)"/>
+      <rect x="340" y="50" width="220" height="34" rx="8" fill="#10B981"/>
+      <rect x="340" y="72" width="220" height="12" fill="#10B981"/>
+      <text x="450" y="72" text-anchor="middle" font-size="10" fill="#A7F3D0" font-family="Segoe UI,sans-serif">Dimension</text>
+      <text x="450" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">dim_date</text>
+      <line x1="340" y1="100" x2="560" y2="100" stroke="#BBF7D0"/>
+      <text x="355" y="116" font-size="10" fill="#10B981" font-weight="700" font-family="Segoe UI,sans-serif">PK  date_sk</text>
+      <text x="355" y="131" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">    full_date</text>
+      <text x="355" y="146" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">    year / quarter / month</text>
+      <text x="355" y="161" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">    week / day_name</text>
+      <text x="355" y="176" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">    is_month_end</text>
+      <text x="355" y="191" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">    is_quarter_end</text>
+
+      <!-- fct_loans — CENTER -->
+      <rect x="330" y="250" width="240" height="250" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="2.5" filter="url(#shm)"/>
+      <rect x="330" y="250" width="240" height="34" rx="8" fill="#D97706"/>
+      <rect x="330" y="272" width="240" height="12" fill="#D97706"/>
+      <text x="450" y="272" text-anchor="middle" font-size="10" fill="#FEF3C7" font-family="Segoe UI,sans-serif">⭐ Fact Table</text>
+      <text x="450" y="290" text-anchor="middle" font-size="12" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">fct_loans</text>
+      <line x1="330" y1="300" x2="570" y2="300" stroke="#FCD34D"/>
+      <text x="345" y="316" font-size="10" fill="#D97706" font-weight="700" font-family="Segoe UI,sans-serif">PK  loan_id</text>
+      <text x="345" y="331" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">FK  customer_sk</text>
+      <text x="345" y="346" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">FK  date_sk (disbursement)</text>
+      <text x="345" y="361" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">FK  date_sk (maturity)</text>
+      <line x1="330" y1="368" x2="570" y2="368" stroke="#FCD34D"/>
+      <text x="345" y="384" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">    loan_amount</text>
+      <text x="345" y="399" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">    current_balance</text>
+      <text x="345" y="414" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">    interest_rate</text>
+      <text x="345" y="429" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">    tenor_months</text>
+      <text x="345" y="444" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">    dpd (days past due)</text>
+      <text x="345" y="459" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">    loan_status</text>
+      <text x="345" y="474" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">    overdue_amount</text>
+
+      <!-- dim_limit_history — RIGHT -->
+      <rect x="675" y="80" width="195" height="250" rx="8" fill="#F5F3FF" stroke="#8B5CF6" stroke-width="2" filter="url(#shm)"/>
+      <rect x="675" y="80" width="195" height="34" rx="8" fill="#8B5CF6"/>
+      <rect x="675" y="102" width="195" height="12" fill="#8B5CF6"/>
+      <text x="773" y="102" text-anchor="middle" font-size="10" fill="#DDD6FE" font-family="Segoe UI,sans-serif">[SCD Type 2]  Dimension</text>
+      <text x="773" y="120" text-anchor="middle" font-size="12" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">dim_limit_history</text>
+      <line x1="675" y1="130" x2="870" y2="130" stroke="#DDD6FE"/>
+      <text x="690" y="148" font-size="10" fill="#8B5CF6" font-weight="700" font-family="Segoe UI,sans-serif">PK  limit_sk</text>
+      <text x="690" y="163" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">FK  customer_id</text>
+      <line x1="675" y1="170" x2="870" y2="170" stroke="#EDE9FE"/>
+      <text x="690" y="186" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">    credit_limit</text>
+      <text x="690" y="201" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">    limit_type</text>
+      <text x="690" y="216" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">    limit_reason</text>
+      <line x1="675" y1="223" x2="870" y2="223" stroke="#EDE9FE"/>
+      <text x="690" y="239" font-size="10" fill="#6D28D9" font-weight="700" font-family="Segoe UI,sans-serif">SCD valid_from</text>
+      <text x="690" y="254" font-size="10" fill="#6D28D9" font-weight="700" font-family="Segoe UI,sans-serif">SCD valid_to</text>
+      <text x="690" y="269" font-size="10" fill="#6D28D9" font-weight="700" font-family="Segoe UI,sans-serif">SCD is_current</text>
+      <text x="690" y="314" font-size="9" fill="#94A3B8" font-family="Segoe UI,sans-serif">Tracks every credit</text>
+      <text x="690" y="327" font-size="9" fill="#94A3B8" font-family="Segoe UI,sans-serif">limit change</text>
+
+      <!-- Relationship lines -->
+      <line x1="225" y1="250" x2="330" y2="360" stroke="#6B7280" stroke-width="1.5" stroke-dasharray="6,3" marker-end="url(#arrm)"/>
+      <text x="264" y="295" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">FK customer_sk</text>
+
+      <line x1="450" y1="210" x2="450" y2="250" stroke="#10B981" stroke-width="1.5" marker-end="url(#arrm)"/>
+      <text x="460" y="234" font-size="9" fill="#10B981" font-family="Segoe UI,sans-serif">date_sk</text>
+
+      <line x1="570" y1="360" x2="675" y2="260" stroke="#6B7280" stroke-width="1.5" stroke-dasharray="6,3" marker-end="url(#arrm)"/>
+      <text x="637" y="295" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">customer_id</text>
+
+    </svg>
+    <p class="diagram-caption">Figure 6 — Star Schema: fct_loans at center, with SCD2 dimensions and date dimension</p>
+  </div>
+
+  <h3>7.1 — Key Table Specifications</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Table</th><th>Type</th><th>Layer</th><th>Key Columns</th><th>Row Estimate</th><th>Update Method</th></tr></thead>
+      <tbody>
+        <tr><td><strong>dim_customer_history</strong></td><td><span class="badge badge-blue">SCD2 Dimension</span></td><td><span class="layer-silver">Silver</span></td><td>customer_sk, customer_id, valid_from, valid_to, is_current</td><td>~500K rows/yr</td><td>dbt snapshot + MERGE</td></tr>
+        <tr><td><strong>dim_limit_history</strong></td><td><span class="badge badge-purple">SCD2 Dimension</span></td><td><span class="layer-silver">Silver</span></td><td>limit_sk, customer_id, credit_limit, valid_from, valid_to</td><td>~200K rows/yr</td><td>dbt snapshot + MERGE</td></tr>
+        <tr><td><strong>dim_date</strong></td><td><span class="badge badge-green">Static Dimension</span></td><td><span class="layer-silver">Silver</span></td><td>date_sk, full_date, year, quarter, month, week</td><td>~3,650 rows</td><td>One-time seed</td></tr>
+        <tr><td><strong>fct_loans</strong></td><td><span class="badge badge-amber">Fact Table</span></td><td><span class="layer-silver">Silver</span></td><td>loan_id, customer_sk, date_sk, loan_amount, dpd, status</td><td>~1M rows</td><td>Incremental load</td></tr>
+        <tr><td><strong>fct_collections</strong></td><td><span class="badge badge-amber">Fact Table</span></td><td><span class="layer-silver">Silver</span></td><td>collection_id, loan_id, amount, bucket, dpd</td><td>~500K rows</td><td>Incremental load</td></tr>
+        <tr><td><strong>fct_installments</strong></td><td><span class="badge badge-amber">Fact Table</span></td><td><span class="layer-silver">Silver</span></td><td>installment_id, loan_id, due_date, paid_date, amount</td><td>~5M rows</td><td>Incremental load</td></tr>
+        <tr><td><strong>mart_customer360</strong></td><td><span class="badge badge-red">Gold Mart</span></td><td><span class="layer-gold">Gold</span></td><td>customer_id, credit_score, risk_band, active_loans, total_exposure, overdue_amt</td><td>~100K rows</td><td>Full refresh daily</td></tr>
+        <tr><td><strong>mart_risk_migration</strong></td><td><span class="badge badge-red">Gold Mart</span></td><td><span class="layer-gold">Gold</span></td><td>customer_id, from_risk, to_risk, migration_date, direction</td><td>~50K rows</td><td>Full refresh daily</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     08. SCD TYPE 2
+══════════════════════════════════════════════════════════ -->
+<section class="page-break">
+  <div class="section-header">
+    <div class="section-num">Section 08</div>
+    <h2>SCD Type 2 — Historical Tracking Design</h2>
+    <p class="lead">The core mechanism that enables point-in-time queries and full customer history. Implemented via dbt Snapshots + Azure Synapse MERGE.</p>
+  </div>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 900 350" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:900px;display:block;margin:0 auto;">
+      <defs>
+        <marker id="arrs" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#6D28D9"/></marker>
+      </defs>
+
+      <rect x="10" y="10" width="880" height="330" rx="14" fill="#FAF5FF" stroke="#8B5CF6" stroke-width="1.5"/>
+      <text x="450" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#6D28D9" font-family="Segoe UI,sans-serif">SCD TYPE 2 — Delta Merge Process</text>
+
+      <!-- Step boxes -->
+      <!-- Step 1 -->
+      <rect x="30" y="55" width="140" height="90" rx="8" fill="#6D28D9"/>
+      <text x="100" y="80" text-anchor="middle" font-size="10" fill="#DDD6FE" font-family="Segoe UI,sans-serif">① LOAD</text>
+      <text x="100" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">New Snapshot</text>
+      <text x="100" y="112" text-anchor="middle" font-size="9" fill="#DDD6FE" font-family="Segoe UI,sans-serif">From Bronze Layer</text>
+      <text x="100" y="126" text-anchor="middle" font-size="9" fill="#DDD6FE" font-family="Segoe UI,sans-serif">daily CSV data</text>
+      <text x="100" y="140" text-anchor="middle" font-size="9" fill="#DDD6FE" font-family="Segoe UI,sans-serif">into staging table</text>
+
+      <line x1="170" y1="100" x2="195" y2="100" stroke="#6D28D9" stroke-width="2" marker-end="url(#arrs)"/>
+
+      <!-- Step 2 -->
+      <rect x="195" y="55" width="150" height="90" rx="8" fill="#7C3AED"/>
+      <text x="270" y="80" text-anchor="middle" font-size="10" fill="#DDD6FE" font-family="Segoe UI,sans-serif">② COMPARE</text>
+      <text x="270" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">Detect Changes</text>
+      <text x="270" y="112" text-anchor="middle" font-size="9" fill="#DDD6FE" font-family="Segoe UI,sans-serif">Hash comparison</text>
+      <text x="270" y="126" text-anchor="middle" font-size="9" fill="#DDD6FE" font-family="Segoe UI,sans-serif">on tracked columns</text>
+      <text x="270" y="140" text-anchor="middle" font-size="9" fill="#DDD6FE" font-family="Segoe UI,sans-serif">risk_band, credit_score</text>
+
+      <line x1="345" y1="100" x2="370" y2="100" stroke="#6D28D9" stroke-width="2" marker-end="url(#arrs)"/>
+
+      <!-- Step 3 -->
+      <rect x="370" y="55" width="150" height="90" rx="8" fill="#6D28D9"/>
+      <text x="445" y="80" text-anchor="middle" font-size="10" fill="#DDD6FE" font-family="Segoe UI,sans-serif">③ CLOSE</text>
+      <text x="445" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">Existing Record</text>
+      <text x="445" y="112" text-anchor="middle" font-size="9" fill="#DDD6FE" font-family="Segoe UI,sans-serif">Set valid_to = today</text>
+      <text x="445" y="126" text-anchor="middle" font-size="9" fill="#DDD6FE" font-family="Segoe UI,sans-serif">Set is_current = FALSE</text>
+      <text x="445" y="140" text-anchor="middle" font-size="9" fill="#FCA5A5" font-family="Segoe UI,sans-serif">UPDATE operation</text>
+
+      <line x1="520" y1="100" x2="545" y2="100" stroke="#6D28D9" stroke-width="2" marker-end="url(#arrs)"/>
+
+      <!-- Step 4 -->
+      <rect x="545" y="55" width="150" height="90" rx="8" fill="#7C3AED"/>
+      <text x="620" y="80" text-anchor="middle" font-size="10" fill="#DDD6FE" font-family="Segoe UI,sans-serif">④ INSERT</text>
+      <text x="620" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">New Version</text>
+      <text x="620" y="112" text-anchor="middle" font-size="9" fill="#DDD6FE" font-family="Segoe UI,sans-serif">New row with new data</text>
+      <text x="620" y="126" text-anchor="middle" font-size="9" fill="#DDD6FE" font-family="Segoe UI,sans-serif">valid_from = today</text>
+      <text x="620" y="140" text-anchor="middle" font-size="9" fill="#A7F3D0" font-family="Segoe UI,sans-serif">INSERT operation</text>
+
+      <line x1="695" y1="100" x2="720" y2="100" stroke="#6D28D9" stroke-width="2" marker-end="url(#arrs)"/>
+
+      <!-- Step 5 -->
+      <rect x="720" y="55" width="150" height="90" rx="8" fill="#6D28D9"/>
+      <text x="795" y="80" text-anchor="middle" font-size="10" fill="#DDD6FE" font-family="Segoe UI,sans-serif">⑤ VERIFY</text>
+      <text x="795" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">Set is_current</text>
+      <text x="795" y="112" text-anchor="middle" font-size="9" fill="#DDD6FE" font-family="Segoe UI,sans-serif">New row is_current = TRUE</text>
+      <text x="795" y="126" text-anchor="middle" font-size="9" fill="#DDD6FE" font-family="Segoe UI,sans-serif">dbt tests run</text>
+      <text x="795" y="140" text-anchor="middle" font-size="9" fill="#A7F3D0" font-family="Segoe UI,sans-serif">uniqueness validated</text>
+
+      <!-- Example table -->
+      <text x="30" y="195" font-size="11" font-weight="700" fill="#6D28D9" font-family="Segoe UI,sans-serif">Example — dim_customer_history (Customer C001)</text>
+
+      <rect x="30" y="205" width="845" height="120" rx="6" fill="white" stroke="#DDD6FE"/>
+      <!-- Header row -->
+      <rect x="30" y="205" width="845" height="24" rx="6" fill="#6D28D9"/>
+      <rect x="30" y="217" width="845" height="12" fill="#6D28D9"/>
+      <text x="90" y="221" font-size="10" fill="white" font-weight="700" font-family="Segoe UI,sans-serif">customer_sk</text>
+      <text x="210" y="221" font-size="10" fill="white" font-weight="700" font-family="Segoe UI,sans-serif">customer_id</text>
+      <text x="330" y="221" font-size="10" fill="white" font-weight="700" font-family="Segoe UI,sans-serif">risk_band</text>
+      <text x="440" y="221" font-size="10" fill="white" font-weight="700" font-family="Segoe UI,sans-serif">credit_score</text>
+      <text x="570" y="221" font-size="10" fill="#FCD34D" font-weight="700" font-family="Segoe UI,sans-serif">valid_from</text>
+      <text x="690" y="221" font-size="10" fill="#FCD34D" font-weight="700" font-family="Segoe UI,sans-serif">valid_to</text>
+      <text x="790" y="221" font-size="10" fill="#FCD34D" font-weight="700" font-family="Segoe UI,sans-serif">is_current</text>
+
+      <!-- Row 1: original -->
+      <rect x="30" y="229" width="845" height="24" fill="#F5F3FF"/>
+      <text x="90" y="245" font-size="10" fill="#374151" font-family="Courier New,monospace">1001</text>
+      <text x="210" y="245" font-size="10" fill="#374151" font-family="Courier New,monospace">C001</text>
+      <text x="330" y="245" font-size="10" fill="#374151" font-family="Courier New,monospace">LOW</text>
+      <text x="440" y="245" font-size="10" fill="#374151" font-family="Courier New,monospace">720</text>
+      <text x="570" y="245" font-size="10" fill="#374151" font-family="Courier New,monospace">2024-01-01</text>
+      <text x="690" y="245" font-size="10" fill="#374151" font-family="Courier New,monospace">2024-06-14</text>
+      <text x="790" y="245" font-size="10" fill="#B91C1C" font-weight="700" font-family="Courier New,monospace">FALSE</text>
+
+      <!-- Row 2: after change -->
+      <rect x="30" y="253" width="845" height="24" fill="#F0FDF4"/>
+      <text x="90" y="269" font-size="10" fill="#374151" font-family="Courier New,monospace">1002</text>
+      <text x="210" y="269" font-size="10" fill="#374151" font-family="Courier New,monospace">C001</text>
+      <text x="330" y="269" font-size="10" fill="#D97706" font-weight="700" font-family="Courier New,monospace">MEDIUM</text>
+      <text x="440" y="269" font-size="10" fill="#D97706" font-weight="700" font-family="Courier New,monospace">650</text>
+      <text x="570" y="269" font-size="10" fill="#374151" font-family="Courier New,monospace">2024-06-15</text>
+      <text x="690" y="269" font-size="10" fill="#374151" font-family="Courier New,monospace">9999-12-31</text>
+      <text x="790" y="269" font-size="10" fill="#15803D" font-weight="700" font-family="Courier New,monospace">TRUE ✓</text>
+
+      <!-- Note -->
+      <text x="30" y="310" font-size="10" fill="#6D28D9" font-family="Segoe UI,sans-serif">⬆ Customer C001 changed from LOW risk (score 720) to MEDIUM risk (score 650) on 2024-06-15</text>
+      <text x="30" y="326" font-size="10" fill="#6D28D9" font-family="Segoe UI,sans-serif">   Both records preserved. Query AS OF any date returns the correct state. Zero data loss.</text>
+    </svg>
+    <p class="diagram-caption">Figure 7 — SCD Type 2 five-step process and resulting table structure with example customer migration</p>
+  </div>
+
+  <div class="card-grid card-grid-2" style="margin-top:16px;">
+    <div class="card">
+      <h4>📐 dbt Snapshot Config</h4>
+      <div class="code-label">snapshots/customer_history_snapshot.sql</div>
+      <pre class="attached"><span class="kw">{% snapshot</span> customer_history_snapshot <span class="kw">%}</span>
+  {{ config(
+    <span class="str">target_database</span>=<span class="str">'FINTECH_DB'</span>,
+    <span class="str">target_schema</span>=<span class="str">'SILVER_SCHEMA'</span>,
+    <span class="str">unique_key</span>=<span class="str">'customer_id'</span>,
+    <span class="str">strategy</span>=<span class="str">'check'</span>,
+    <span class="str">check_cols</span>=[<span class="str">'risk_band'</span>, <span class="str">'credit_score'</span>,
+                 <span class="str">'credit_limit'</span>, <span class="str">'segment'</span>]
+  ) }}
+
+  <span class="kw">SELECT</span> * <span class="kw">FROM</span> {{ ref(<span class="str">'stg_customers'</span>) }}
+<span class="kw">{% endsnapshot %}</span>
+<span class="cm">-- dbt adds: dbt_scd_id, dbt_updated_at,</span>
+<span class="cm">-- dbt_valid_from, dbt_valid_to, dbt_is_current</span></pre>
+    </div>
+    <div class="card">
+      <h4>🔄 Azure Synapse MERGE Logic</h4>
+      <div class="code-label">Silver Layer — MERGE operation (T-SQL)</div>
+      <pre class="attached"><span class="kw">MERGE</span> dim_customer_history <span class="kw">AS</span> target
+<span class="kw">USING</span> stg_customers_new <span class="kw">AS</span> source
+  <span class="kw">ON</span> target.customer_id = source.customer_id
+  <span class="kw">AND</span> target.is_current = <span class="num">1</span>
+<span class="kw">WHEN MATCHED AND</span> (
+  target.risk_band <span class="kw">&lt;&gt;</span> source.risk_band <span class="kw">OR</span>
+  target.credit_score <span class="kw">&lt;&gt;</span> source.credit_score
+) <span class="kw">THEN UPDATE SET</span>
+  target.valid_to = GETDATE(),
+  target.is_current = <span class="num">0</span>
+<span class="kw">WHEN NOT MATCHED THEN INSERT</span>
+  (customer_id, risk_band, credit_score,
+   valid_from, valid_to, is_current)
+  <span class="kw">VALUES</span> (source.customer_id, source.risk_band,
+   source.credit_score, GETDATE(), <span class="str">'9999-12-31'</span>, <span class="num">1</span>);</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     09. DBT MODEL LINEAGE
+══════════════════════════════════════════════════════════ -->
+<section class="page-break">
+  <div class="section-header">
+    <div class="section-num">Section 09</div>
+    <h2>dbt Model Lineage &amp; Structure</h2>
+    <p class="lead">Full dbt lineage showing how raw Bronze data flows through 4 transformation layers to produce the Gold marts.</p>
+  </div>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 1000 420" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:1000px;display:block;margin:0 auto;">
+      <defs>
+        <marker id="arrl" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/></marker>
+      </defs>
+
+      <rect x="10" y="10" width="980" height="400" rx="14" fill="#F8FAFC" stroke="#E2E8F0"/>
+      <text x="500" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#94A3B8" font-family="Segoe UI,sans-serif">dbt MODEL LINEAGE — Bronze to Gold</text>
+
+      <!-- BRONZE sources -->
+      <text x="90" y="60" text-anchor="middle" font-size="11" font-weight="700" fill="#92400E" font-family="Segoe UI,sans-serif">BRONZE</text>
+      <text x="90" y="73" text-anchor="middle" font-size="10" fill="#D97706" font-family="Segoe UI,sans-serif">(Sources)</text>
+
+      <rect x="30" y="85" width="120" height="34" rx="6" fill="#78350F"/>
+      <text x="90" y="106" text-anchor="middle" font-size="10" font-weight="700" fill="#FDE68A" font-family="Segoe UI,sans-serif">bronze_customers</text>
+
+      <rect x="30" y="130" width="120" height="34" rx="6" fill="#78350F"/>
+      <text x="90" y="151" text-anchor="middle" font-size="10" font-weight="700" fill="#FDE68A" font-family="Segoe UI,sans-serif">bronze_loans</text>
+
+      <rect x="30" y="175" width="120" height="34" rx="6" fill="#78350F"/>
+      <text x="90" y="196" text-anchor="middle" font-size="10" font-weight="700" fill="#FDE68A" font-family="Segoe UI,sans-serif">bronze_collections</text>
+
+      <rect x="30" y="220" width="120" height="34" rx="6" fill="#78350F"/>
+      <text x="90" y="241" text-anchor="middle" font-size="10" font-weight="700" fill="#FDE68A" font-family="Segoe UI,sans-serif">bronze_limits</text>
+
+      <!-- STAGING -->
+      <text x="280" y="60" text-anchor="middle" font-size="11" font-weight="700" fill="#1D4ED8" font-family="Segoe UI,sans-serif">STAGING</text>
+      <text x="280" y="73" text-anchor="middle" font-size="10" fill="#3B82F6" font-family="Segoe UI,sans-serif">(stg_*)</text>
+
+      <rect x="210" y="85" width="140" height="34" rx="6" fill="#1565C0"/>
+      <text x="280" y="106" text-anchor="middle" font-size="10" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">stg_customers</text>
+      <rect x="210" y="130" width="140" height="34" rx="6" fill="#1565C0"/>
+      <text x="280" y="151" text-anchor="middle" font-size="10" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">stg_loans</text>
+      <rect x="210" y="175" width="140" height="34" rx="6" fill="#1565C0"/>
+      <text x="280" y="196" text-anchor="middle" font-size="10" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">stg_collections</text>
+      <rect x="210" y="220" width="140" height="34" rx="6" fill="#1565C0"/>
+      <text x="280" y="241" text-anchor="middle" font-size="10" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">stg_limits</text>
+
+      <!-- SNAPSHOTS -->
+      <text x="470" y="60" text-anchor="middle" font-size="11" font-weight="700" fill="#6D28D9" font-family="Segoe UI,sans-serif">SNAPSHOTS</text>
+      <text x="470" y="73" text-anchor="middle" font-size="10" fill="#8B5CF6" font-family="Segoe UI,sans-serif">(SCD2)</text>
+
+      <rect x="400" y="85" width="140" height="34" rx="6" fill="#6D28D9"/>
+      <text x="470" y="106" text-anchor="middle" font-size="10" font-weight="700" fill="#DDD6FE" font-family="Segoe UI,sans-serif">customer_history_snap</text>
+      <rect x="400" y="130" width="140" height="34" rx="6" fill="#6D28D9"/>
+      <text x="470" y="151" text-anchor="middle" font-size="10" font-weight="700" fill="#DDD6FE" font-family="Segoe UI,sans-serif">limit_history_snap</text>
+
+      <!-- INTERMEDIATE -->
+      <text x="650" y="60" text-anchor="middle" font-size="11" font-weight="700" fill="#15803D" font-family="Segoe UI,sans-serif">INTERMEDIATE</text>
+      <text x="650" y="73" text-anchor="middle" font-size="10" fill="#10B981" font-family="Segoe UI,sans-serif">(int_*)</text>
+
+      <rect x="580" y="85" width="140" height="34" rx="6" fill="#15803D"/>
+      <text x="650" y="106" text-anchor="middle" font-size="10" font-weight="700" fill="#A7F3D0" font-family="Segoe UI,sans-serif">int_customer_history</text>
+      <rect x="580" y="130" width="140" height="34" rx="6" fill="#15803D"/>
+      <text x="650" y="151" text-anchor="middle" font-size="10" font-weight="700" fill="#A7F3D0" font-family="Segoe UI,sans-serif">int_limit_history</text>
+      <rect x="580" y="175" width="140" height="34" rx="6" fill="#15803D"/>
+      <text x="650" y="196" text-anchor="middle" font-size="10" font-weight="700" fill="#A7F3D0" font-family="Segoe UI,sans-serif">int_customer_risk</text>
+      <rect x="580" y="220" width="140" height="34" rx="6" fill="#15803D"/>
+      <text x="650" y="241" text-anchor="middle" font-size="10" font-weight="700" fill="#A7F3D0" font-family="Segoe UI,sans-serif">fct_loans (int)</text>
+
+      <!-- GOLD MARTS -->
+      <text x="860" y="60" text-anchor="middle" font-size="11" font-weight="700" fill="#B45309" font-family="Segoe UI,sans-serif">GOLD MARTS</text>
+      <text x="860" y="73" text-anchor="middle" font-size="10" fill="#D97706" font-family="Segoe UI,sans-serif">(mart_*)</text>
+
+      <rect x="790" y="85" width="165" height="34" rx="6" fill="#B45309"/>
+      <text x="873" y="106" text-anchor="middle" font-size="10" font-weight="700" fill="#FDE68A" font-family="Segoe UI,sans-serif">mart_customer360</text>
+      <rect x="790" y="130" width="165" height="34" rx="6" fill="#B45309"/>
+      <text x="873" y="151" text-anchor="middle" font-size="10" font-weight="700" fill="#FDE68A" font-family="Segoe UI,sans-serif">mart_loan_performance</text>
+      <rect x="790" y="175" width="165" height="34" rx="6" fill="#B45309"/>
+      <text x="873" y="196" text-anchor="middle" font-size="10" font-weight="700" fill="#FDE68A" font-family="Segoe UI,sans-serif">mart_collections</text>
+      <rect x="790" y="220" width="165" height="34" rx="6" fill="#B45309"/>
+      <text x="873" y="241" text-anchor="middle" font-size="10" font-weight="700" fill="#FDE68A" font-family="Segoe UI,sans-serif">mart_risk_migration</text>
+
+      <!-- Flow arrows -->
+      <line x1="150" y1="102" x2="210" y2="102" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrl)"/>
+      <line x1="150" y1="147" x2="210" y2="147" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrl)"/>
+      <line x1="150" y1="192" x2="210" y2="192" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrl)"/>
+      <line x1="150" y1="237" x2="210" y2="237" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrl)"/>
+
+      <line x1="350" y1="102" x2="400" y2="102" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrl)"/>
+      <line x1="350" y1="237" x2="400" y2="147" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrl)"/>
+
+      <line x1="540" y1="102" x2="580" y2="102" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrl)"/>
+      <line x1="540" y1="147" x2="580" y2="147" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrl)"/>
+      <line x1="350" y1="147" x2="580" y2="192" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrl)"/>
+      <line x1="350" y1="192" x2="580" y2="230" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrl)"/>
+
+      <line x1="720" y1="102" x2="790" y2="102" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrl)"/>
+      <line x1="720" y1="147" x2="790" y2="147" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrl)"/>
+      <line x1="720" y1="192" x2="790" y2="192" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrl)"/>
+      <line x1="720" y1="237" x2="790" y2="237" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrl)"/>
+
+      <!-- dbt tests indicator -->
+      <text x="30" y="310" font-size="11" font-weight="700" fill="#374151" font-family="Segoe UI,sans-serif">🧪 dbt Tests Applied at Each Layer:</text>
+      <rect x="30" y="320" width="130" height="30" rx="4" fill="#EFF6FF" stroke="#93C5FD"/>
+      <text x="95" y="339" text-anchor="middle" font-size="9" fill="#1D4ED8" font-family="Segoe UI,sans-serif">not_null — all PKs</text>
+      <rect x="175" y="320" width="130" height="30" rx="4" fill="#EFF6FF" stroke="#93C5FD"/>
+      <text x="240" y="339" text-anchor="middle" font-size="9" fill="#1D4ED8" font-family="Segoe UI,sans-serif">unique — customer_id</text>
+      <rect x="320" y="320" width="150" height="30" rx="4" fill="#EFF6FF" stroke="#93C5FD"/>
+      <text x="395" y="339" text-anchor="middle" font-size="9" fill="#1D4ED8" font-family="Segoe UI,sans-serif">relationships — FK integrity</text>
+      <rect x="485" y="320" width="150" height="30" rx="4" fill="#EFF6FF" stroke="#93C5FD"/>
+      <text x="560" y="339" text-anchor="middle" font-size="9" fill="#1D4ED8" font-family="Segoe UI,sans-serif">accepted_values — risk_band</text>
+      <rect x="650" y="320" width="150" height="30" rx="4" fill="#F0FDF4" stroke="#6EE7B7"/>
+      <text x="725" y="339" text-anchor="middle" font-size="9" fill="#15803D" font-family="Segoe UI,sans-serif">freshness — data &lt; 24h</text>
+
+      <!-- Folder structure -->
+      <text x="30" y="380" font-size="10" fill="#374151" font-family="Courier New,monospace">📁 dbt_project/  ├── models/staging/  ├── models/intermediate/  ├── models/marts/  ├── snapshots/  └── tests/</text>
+    </svg>
+    <p class="diagram-caption">Figure 8 — dbt Model Lineage: Bronze sources through 4 transformation layers to Gold marts</p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     10 (SKIP - already covered in C4 L3), 11. AZURE INFRA
+══════════════════════════════════════════════════════════ -->
+<section class="page-break">
+  <div class="section-header">
+    <div class="section-num">Section 11</div>
+    <h2>Azure Infrastructure Architecture</h2>
+    <p class="lead">All Azure services used in the platform, their SKUs, roles, and connectivity.</p>
+  </div>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 1000 420" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:1000px;display:block;margin:0 auto;">
+      <defs>
+        <marker id="arraz" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#0078D4"/></marker>
+      </defs>
+
+      <rect x="10" y="10" width="980" height="400" rx="14" fill="#F0F8FF" stroke="#0078D4" stroke-width="2"/>
+      <text x="500" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#0078D4" font-family="Segoe UI,sans-serif">Microsoft Azure — FinTech Customer 360 Resource Group</text>
+
+      <!-- Resource Group boundary -->
+      <rect x="30" y="45" width="940" height="345" rx="10" fill="none" stroke="#0078D4" stroke-width="1.5" stroke-dasharray="8,4"/>
+      <text x="55" y="63" font-size="11" fill="#0078D4" font-weight="600" font-family="Segoe UI,sans-serif">rg-fintech-customer360-prod</text>
+
+      <!-- ADLS Gen2 -->
+      <rect x="50" y="80" width="175" height="110" rx="8" fill="white" stroke="#0078D4" stroke-width="1.5"/>
+      <text x="138" y="104" text-anchor="middle" font-size="20">🏔️</text>
+      <text x="138" y="123" text-anchor="middle" font-size="11" font-weight="700" fill="#0078D4" font-family="Segoe UI,sans-serif">ADLS Gen2</text>
+      <text x="138" y="138" text-anchor="middle" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">Azure Data Lake</text>
+      <text x="138" y="152" text-anchor="middle" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">Storage Gen2</text>
+      <text x="138" y="167" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">Containers: bronze/silver/gold</text>
+      <text x="138" y="180" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">Hierarchical namespace ON</text>
+
+      <!-- Azure Data Factory -->
+      <rect x="260" y="80" width="175" height="110" rx="8" fill="white" stroke="#0078D4" stroke-width="1.5"/>
+      <text x="348" y="104" text-anchor="middle" font-size="20">🏭</text>
+      <text x="348" y="123" text-anchor="middle" font-size="11" font-weight="700" fill="#0078D4" font-family="Segoe UI,sans-serif">Azure Data Factory</text>
+      <text x="348" y="138" text-anchor="middle" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">ETL / ELT Pipelines</text>
+      <text x="348" y="152" text-anchor="middle" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">Copy Activity → ADLS</text>
+      <text x="348" y="167" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">Triggers: schedule + event</text>
+      <text x="348" y="180" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">Linked to source CSV</text>
+
+      <!-- Azure Synapse -->
+      <rect x="470" y="80" width="175" height="110" rx="8" fill="white" stroke="#0078D4" stroke-width="1.5"/>
+      <text x="558" y="104" text-anchor="middle" font-size="20">⚡</text>
+      <text x="558" y="123" text-anchor="middle" font-size="11" font-weight="700" fill="#0078D4" font-family="Segoe UI,sans-serif">Azure Synapse</text>
+      <text x="558" y="138" text-anchor="middle" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">Analytics Workspace</text>
+      <text x="558" y="152" text-anchor="middle" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">Serverless SQL Pool</text>
+      <text x="558" y="167" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">Silver + Gold schemas</text>
+      <text x="558" y="180" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">T-SQL MERGE + CTAS</text>
+
+      <!-- AKS / Airflow -->
+      <rect x="680" y="80" width="175" height="110" rx="8" fill="white" stroke="#017CEE" stroke-width="1.5"/>
+      <text x="768" y="104" text-anchor="middle" font-size="20">☸️</text>
+      <text x="768" y="123" text-anchor="middle" font-size="11" font-weight="700" fill="#017CEE" font-family="Segoe UI,sans-serif">AKS + Airflow</text>
+      <text x="768" y="138" text-anchor="middle" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">Azure Kubernetes</text>
+      <text x="768" y="152" text-anchor="middle" font-size="10" fill="#374151" font-family="Segoe UI,sans-serif">Service cluster</text>
+      <text x="768" y="167" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">Helm chart: apache-airflow</text>
+      <text x="768" y="180" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">Scheduler + Workers</text>
+
+      <!-- Row 2 -->
+      <!-- Key Vault -->
+      <rect x="50" y="225" width="155" height="90" rx="8" fill="white" stroke="#0078D4" stroke-width="1.5"/>
+      <text x="128" y="251" text-anchor="middle" font-size="20">🔐</text>
+      <text x="128" y="270" text-anchor="middle" font-size="11" font-weight="700" fill="#0078D4" font-family="Segoe UI,sans-serif">Azure Key Vault</text>
+      <text x="128" y="285" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">Secrets: Synapse conn,</text>
+      <text x="128" y="298" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">ADLS keys, dbt creds</text>
+
+      <!-- Monitor -->
+      <rect x="225" y="225" width="155" height="90" rx="8" fill="white" stroke="#0078D4" stroke-width="1.5"/>
+      <text x="303" y="251" text-anchor="middle" font-size="20">📡</text>
+      <text x="303" y="270" text-anchor="middle" font-size="11" font-weight="700" fill="#0078D4" font-family="Segoe UI,sans-serif">Azure Monitor</text>
+      <text x="303" y="285" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">Log Analytics Workspace</text>
+      <text x="303" y="298" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">Alerts: Email + Teams</text>
+
+      <!-- Container Registry -->
+      <rect x="400" y="225" width="155" height="90" rx="8" fill="white" stroke="#0078D4" stroke-width="1.5"/>
+      <text x="478" y="251" text-anchor="middle" font-size="20">📦</text>
+      <text x="478" y="270" text-anchor="middle" font-size="11" font-weight="700" fill="#0078D4" font-family="Segoe UI,sans-serif">Container Registry</text>
+      <text x="478" y="285" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">dbt + Airflow images</text>
+      <text x="478" y="298" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">Version-tagged builds</text>
+
+      <!-- GitHub Actions CI/CD -->
+      <rect x="575" y="225" width="175" height="90" rx="8" fill="white" stroke="#24292E" stroke-width="1.5"/>
+      <text x="663" y="251" text-anchor="middle" font-size="20">🐙</text>
+      <text x="663" y="270" text-anchor="middle" font-size="11" font-weight="700" fill="#24292E" font-family="Segoe UI,sans-serif">GitHub Actions</text>
+      <text x="663" y="285" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">CI: dbt compile + test</text>
+      <text x="663" y="298" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">CD: deploy to AKS</text>
+
+      <!-- Power BI Gateway -->
+      <rect x="770" y="225" width="175" height="90" rx="8" fill="white" stroke="#F59E0B" stroke-width="1.5"/>
+      <text x="858" y="251" text-anchor="middle" font-size="20">📊</text>
+      <text x="858" y="270" text-anchor="middle" font-size="11" font-weight="700" fill="#B45309" font-family="Segoe UI,sans-serif">Power BI Service</text>
+      <text x="858" y="285" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">DirectQuery → Synapse</text>
+      <text x="858" y="298" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">4 dashboards published</text>
+
+      <!-- Connectivity lines -->
+      <line x1="225" y1="135" x2="260" y2="135" stroke="#0078D4" stroke-width="1.5" marker-end="url(#arraz)"/>
+      <line x1="435" y1="135" x2="470" y2="135" stroke="#0078D4" stroke-width="1.5" marker-end="url(#arraz)"/>
+      <line x1="645" y1="135" x2="680" y2="135" stroke="#0078D4" stroke-width="1.5" marker-end="url(#arraz)"/>
+
+      <!-- Pricing tiers -->
+      <text x="50" y="368" font-size="10" font-weight="700" fill="#374151" font-family="Segoe UI,sans-serif">Estimated Monthly Cost (Dev/Test):</text>
+      <text x="50" y="384" font-size="10" fill="#6B7280" font-family="Segoe UI,sans-serif">ADLS Gen2: ~$5 | Synapse Serverless: ~$15 | AKS (3 nodes B2s): ~$120 | ADF: ~$5 | Monitor: ~$10 | Total: ~$155/mo</text>
+    </svg>
+    <p class="diagram-caption">Figure 9 — Azure Infrastructure: Resource group architecture with all services, roles, and connectivity</p>
+  </div>
+
+  <h3>11.1 — Azure Services Reference Table</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Azure Service</th><th>Purpose</th><th>SKU / Tier</th><th>Config</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Azure Data Lake Storage Gen2</strong></td><td>Raw file storage for Bronze, Silver, Gold layers</td><td>Standard LRS</td><td>Hierarchical namespace enabled, 3 containers</td></tr>
+        <tr><td><strong>Azure Data Factory</strong></td><td>Ingestion orchestration for Copy Activity pipelines</td><td>Standard</td><td>Linked services: ADLS + Source CSV</td></tr>
+        <tr><td><strong>Azure Synapse Analytics</strong></td><td>Serverless SQL query engine for Silver &amp; Gold layers</td><td>Serverless SQL Pool</td><td>SILVER_SCHEMA + GOLD_SCHEMA databases</td></tr>
+        <tr><td><strong>Azure Kubernetes Service (AKS)</strong></td><td>Hosting Apache Airflow scheduler + workers</td><td>Standard B2s nodes (3)</td><td>Helm chart: apache-airflow 2.x, KubernetesExecutor</td></tr>
+        <tr><td><strong>Azure Container Registry</strong></td><td>Docker images for dbt + Airflow custom operators</td><td>Basic</td><td>Version-tagged, integrated with AKS</td></tr>
+        <tr><td><strong>Azure Key Vault</strong></td><td>Secrets management (connection strings, passwords)</td><td>Standard</td><td>Synapse conn, ADLS key, dbt profiles</td></tr>
+        <tr><td><strong>Azure Monitor + Log Analytics</strong></td><td>Pipeline logging, alerting, dashboards</td><td>Pay-per-GB</td><td>Alert rules: pipeline failure → Email + Teams</td></tr>
+        <tr><td><strong>GitHub Actions</strong></td><td>CI/CD: dbt compile, test, and deploy automation</td><td>Free/Team</td><td>Triggers: PR → main branch</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     12. DATA QUALITY FRAMEWORK
+══════════════════════════════════════════════════════════ -->
+<section class="page-break">
+  <div class="section-header">
+    <div class="section-num">Section 12</div>
+    <h2>Data Quality Framework</h2>
+    <p class="lead">Multi-layer data quality validation built directly into the dbt models and enforced via Airflow pipeline gates.</p>
+  </div>
+
+  <div class="card-grid card-grid-2">
+    <div class="card">
+      <h4>🧪 dbt Generic Tests</h4>
+      <div class="code-label">models/staging/_schema.yml</div>
+      <pre class="attached"><span class="kw">version:</span> <span class="num">2</span>
+<span class="kw">models:</span>
+  - <span class="kw">name:</span> stg_customers
+    <span class="kw">columns:</span>
+      - <span class="kw">name:</span> customer_id
+        <span class="kw">tests:</span>
+          - unique           <span class="cm"># No duplicate customers</span>
+          - not_null         <span class="cm"># No missing IDs</span>
+      - <span class="kw">name:</span> risk_band
+        <span class="kw">tests:</span>
+          - accepted_values:
+              <span class="kw">values:</span> [<span class="str">'LOW'</span>, <span class="str">'MEDIUM'</span>, <span class="str">'HIGH'</span>]
+      - <span class="kw">name:</span> credit_score
+        <span class="kw">tests:</span>
+          - not_null
+          - <span class="fn">dbt_utils.between</span>:
+              <span class="kw">min_value:</span> <span class="num">300</span>
+              <span class="kw">max_value:</span> <span class="num">850</span></pre>
+    </div>
+    <div class="card">
+      <h4>⏱️ Freshness Checks (dbt source)</h4>
+      <div class="code-label">models/sources.yml</div>
+      <pre class="attached"><span class="kw">sources:</span>
+  - <span class="kw">name:</span> bronze
+    <span class="kw">database:</span> FINTECH_DB
+    <span class="kw">schema:</span> BRONZE_SCHEMA
+    <span class="kw">loaded_at_field:</span> ingestion_time
+    <span class="kw">freshness:</span>
+      <span class="kw">warn_after:</span>
+        <span class="kw">count:</span> <span class="num">12</span>
+        <span class="kw">period:</span> hour
+      <span class="kw">error_after:</span>
+        <span class="kw">count:</span> <span class="num">24</span>
+        <span class="kw">period:</span> hour
+    <span class="kw">tables:</span>
+      - <span class="kw">name:</span> bronze_customers
+      - <span class="kw">name:</span> bronze_loans
+<span class="cm"># Triggers Airflow alert if data > 24h stale</span></pre>
+    </div>
+  </div>
+
+  <h3>12.1 — Data Quality Rules Matrix</h3>
+  <div class="table-wrap" style="margin-top:16px;">
+    <table>
+      <thead><tr><th>Rule</th><th>Type</th><th>Applied To</th><th>Failure Action</th><th>Severity</th></tr></thead>
+      <tbody>
+        <tr><td><code>unique(customer_id)</code></td><td>Structural</td><td>All customer tables</td><td>Block pipeline, alert DE</td><td><span class="badge badge-red">Critical</span></td></tr>
+        <tr><td><code>not_null(loan_id)</code></td><td>Structural</td><td>fct_loans</td><td>Block pipeline, alert DE</td><td><span class="badge badge-red">Critical</span></td></tr>
+        <tr><td><code>risk_band in [LOW,MEDIUM,HIGH]</code></td><td>Domain</td><td>dim_customer_history</td><td>Warning, quarantine rows</td><td><span class="badge badge-amber">Warning</span></td></tr>
+        <tr><td><code>credit_score between 300-850</code></td><td>Range</td><td>stg_customers</td><td>Warning, flag rows</td><td><span class="badge badge-amber">Warning</span></td></tr>
+        <tr><td><code>freshness &lt; 24h</code></td><td>Timeliness</td><td>All Bronze sources</td><td>Error + Email alert</td><td><span class="badge badge-red">Critical</span></td></tr>
+        <tr><td><code>FK relationships(customer_sk)</code></td><td>Referential</td><td>Fact tables → Dimensions</td><td>Block pipeline</td><td><span class="badge badge-red">Critical</span></td></tr>
+        <tr><td><code>loan_amount &gt; 0</code></td><td>Business Rule</td><td>fct_loans</td><td>Reject row, log</td><td><span class="badge badge-blue">High</span></td></tr>
+        <tr><td><code>dpd &gt;= 0</code></td><td>Business Rule</td><td>fct_collections</td><td>Reject row, log</td><td><span class="badge badge-blue">High</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     13. SEMANTIC LAYER & 14. REPORTING
+══════════════════════════════════════════════════════════ -->
+<section class="page-break">
+  <div class="section-header">
+    <div class="section-num">Section 13-14</div>
+    <h2>Semantic Layer, Data Marts &amp; Reporting</h2>
+    <p class="lead">The Gold layer provides pre-aggregated, business-ready data marts consumed directly by Power BI.</p>
+  </div>
+
+  <h3>13.1 — mart_customer360 (Primary Deliverable)</h3>
+  <div class="card-grid card-grid-2">
+    <div class="card">
+      <h4>📐 mart_customer360 Schema</h4>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Column</th><th>Type</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>customer_id</code></td><td>VARCHAR</td><td>Natural key</td></tr>
+            <tr><td><code>full_name</code></td><td>VARCHAR</td><td>Current name</td></tr>
+            <tr><td><code>current_risk_band</code></td><td>VARCHAR</td><td>LOW / MEDIUM / HIGH</td></tr>
+            <tr><td><code>current_credit_score</code></td><td>INT</td><td>Latest score (300-850)</td></tr>
+            <tr><td><code>current_credit_limit</code></td><td>DECIMAL</td><td>Active credit limit</td></tr>
+            <tr><td><code>active_loans_count</code></td><td>INT</td><td>Open loans</td></tr>
+            <tr><td><code>total_exposure</code></td><td>DECIMAL</td><td>Sum of outstanding balances</td></tr>
+            <tr><td><code>total_overdue_amount</code></td><td>DECIMAL</td><td>Total overdue across loans</td></tr>
+            <tr><td><code>limit_utilization_pct</code></td><td>DECIMAL</td><td>exposure / credit_limit × 100</td></tr>
+            <tr><td><code>last_updated_at</code></td><td>TIMESTAMP</td><td>Record freshness</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h4>📊 Power BI Dashboards</h4>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="border-left:4px solid var(--navy);padding:10px 14px;background:#F8FAFC;border-radius:0 8px 8px 0;">
+          <strong>Dashboard 1: Executive Summary</strong>
+          <div style="font-size:12px;color:var(--text-mid);margin-top:4px;">Total Customers · Total Portfolio · Total Overdue · Collection Rate</div>
+        </div>
+        <div style="border-left:4px solid var(--blue);padding:10px 14px;background:#F8FAFC;border-radius:0 8px 8px 0;">
+          <strong>Dashboard 2: Customer 360</strong>
+          <div style="font-size:12px;color:var(--text-mid);margin-top:4px;">Customer History · Risk History · Limit History · Loan History (single customer view)</div>
+        </div>
+        <div style="border-left:4px solid var(--amber);padding:10px 14px;background:#F8FAFC;border-radius:0 8px 8px 0;">
+          <strong>Dashboard 3: Collections Analytics</strong>
+          <div style="font-size:12px;color:var(--text-mid);margin-top:4px;">Bucket Distribution · DPD Analysis · Recovery Performance · Overdue Trend</div>
+        </div>
+        <div style="border-left:4px solid var(--red);padding:10px 14px;background:#F8FAFC;border-radius:0 8px 8px 0;">
+          <strong>Dashboard 4: Risk Analytics</strong>
+          <div style="font-size:12px;color:var(--text-mid);margin-top:4px;">Risk Migration · Score Distribution · Default Analysis · Risk Band Trend</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3>13.2 — Risk Migration Design</h3>
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 200" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:800px;display:block;margin:0 auto;">
+      <defs>
+        <marker id="arrr" markerWidth="12" markerHeight="8" refX="10" refY="4" orient="auto"><polygon points="0 0, 12 4, 0 8" fill="#6B7280"/></marker>
+        <marker id="arrrd" markerWidth="12" markerHeight="8" refX="10" refY="4" orient="auto"><polygon points="0 0, 12 4, 0 8" fill="#B91C1C"/></marker>
+        <marker id="arrrg" markerWidth="12" markerHeight="8" refX="10" refY="4" orient="auto"><polygon points="0 0, 12 4, 0 8" fill="#15803D"/></marker>
+      </defs>
+
+      <rect x="10" y="10" width="780" height="180" rx="14" fill="#F8FAFC" stroke="#E2E8F0"/>
+      <text x="400" y="34" text-anchor="middle" font-size="12" font-weight="700" fill="#374151" font-family="Segoe UI,sans-serif">Risk Migration State Machine</text>
+
+      <!-- LOW box -->
+      <rect x="80" y="65" width="150" height="80" rx="10" fill="#DCFCE7" stroke="#15803D" stroke-width="2"/>
+      <text x="155" y="98" text-anchor="middle" font-size="20">🟢</text>
+      <text x="155" y="118" text-anchor="middle" font-size="14" font-weight="800" fill="#15803D" font-family="Segoe UI,sans-serif">LOW RISK</text>
+      <text x="155" y="133" text-anchor="middle" font-size="10" fill="#166534" font-family="Segoe UI,sans-serif">Score ≥ 680</text>
+
+      <!-- MEDIUM box -->
+      <rect x="325" y="65" width="150" height="80" rx="10" fill="#FEF9C3" stroke="#CA8A04" stroke-width="2"/>
+      <text x="400" y="98" text-anchor="middle" font-size="20">🟡</text>
+      <text x="400" y="118" text-anchor="middle" font-size="14" font-weight="800" fill="#CA8A04" font-family="Segoe UI,sans-serif">MEDIUM RISK</text>
+      <text x="400" y="133" text-anchor="middle" font-size="10" fill="#A16207" font-family="Segoe UI,sans-serif">Score 580-679</text>
+
+      <!-- HIGH box -->
+      <rect x="570" y="65" width="150" height="80" rx="10" fill="#FEF2F2" stroke="#B91C1C" stroke-width="2"/>
+      <text x="645" y="98" text-anchor="middle" font-size="20">🔴</text>
+      <text x="645" y="118" text-anchor="middle" font-size="14" font-weight="800" fill="#B91C1C" font-family="Segoe UI,sans-serif">HIGH RISK</text>
+      <text x="645" y="133" text-anchor="middle" font-size="10" fill="#991B1B" font-family="Segoe UI,sans-serif">Score &lt; 580</text>
+
+      <!-- Arrows: deterioration (red, top) -->
+      <path d="M 230 90 Q 325 55 325 90" fill="none" stroke="#B91C1C" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrrd)"/>
+      <text x="278" y="68" text-anchor="middle" font-size="9" fill="#B91C1C" font-family="Segoe UI,sans-serif">↗ Deterioration</text>
+
+      <path d="M 475 90 Q 570 55 570 90" fill="none" stroke="#B91C1C" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrrd)"/>
+      <text x="523" y="68" text-anchor="middle" font-size="9" fill="#B91C1C" font-family="Segoe UI,sans-serif">↗ Deterioration</text>
+
+      <!-- Arrows: improvement (green, bottom) -->
+      <path d="M 475 130 Q 475 165 230 130" fill="none" stroke="#15803D" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrrg)"/>
+      <text x="352" y="168" text-anchor="middle" font-size="9" fill="#15803D" font-family="Segoe UI,sans-serif">↙ Improvement</text>
+
+      <path d="M 645 130 Q 645 170 475 130" fill="none" stroke="#15803D" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrrg)"/>
+      <text x="560" y="168" text-anchor="middle" font-size="9" fill="#15803D" font-family="Segoe UI,sans-serif">↙ Improvement</text>
+
+    </svg>
+    <p class="diagram-caption">Figure 10 — Risk Migration State Machine: Tracks customer transitions between LOW/MEDIUM/HIGH risk bands</p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     15. SOURCE-TO-TARGET MAPPING
+══════════════════════════════════════════════════════════ -->
+<section class="page-break">
+  <div class="section-header">
+    <div class="section-num">Section 15</div>
+    <h2>Source-to-Target Mapping</h2>
+    <p class="lead">Complete data lineage from raw source fields to target mart columns.</p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Source System</th><th>Source Table</th><th>Key Fields</th><th>Transformation</th><th>Target Table</th><th>Layer</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Operational DB</td>
+          <td><code>customers.csv</code></td>
+          <td>customer_id, name, risk_band, credit_score, segment, city</td>
+          <td>Rename, cast, SCD2 snapshot</td>
+          <td><strong>dim_customer_history</strong></td>
+          <td><span class="layer-silver">Silver</span></td>
+        </tr>
+        <tr>
+          <td>Operational DB</td>
+          <td><code>loans.csv</code></td>
+          <td>loan_id, customer_id, amount, disbursement_date, tenor, status, dpd</td>
+          <td>FK resolution, incremental load</td>
+          <td><strong>fct_loans</strong></td>
+          <td><span class="layer-silver">Silver</span></td>
+        </tr>
+        <tr>
+          <td>Operational DB</td>
+          <td><code>collections.csv</code></td>
+          <td>collection_id, loan_id, amount, bucket, dpd, collection_date</td>
+          <td>Bucket categorization, DPD calc</td>
+          <td><strong>fct_collections</strong></td>
+          <td><span class="layer-silver">Silver</span></td>
+        </tr>
+        <tr>
+          <td>Operational DB</td>
+          <td><code>limits.csv</code></td>
+          <td>customer_id, credit_limit, limit_type, effective_date</td>
+          <td>SCD2 snapshot for limit changes</td>
+          <td><strong>dim_limit_history</strong></td>
+          <td><span class="layer-silver">Silver</span></td>
+        </tr>
+        <tr>
+          <td>Silver Layer</td>
+          <td><code>dim_customer_history + fct_loans + dim_limit_history</code></td>
+          <td>customer_id, risk_band, active_loans, exposure, overdue</td>
+          <td>Aggregation, mart join logic</td>
+          <td><strong>mart_customer360</strong></td>
+          <td><span class="layer-gold">Gold</span></td>
+        </tr>
+        <tr>
+          <td>Silver Layer</td>
+          <td><code>fct_loans</code></td>
+          <td>loan_id, amount, balance, dpd, tenor, status</td>
+          <td>Performance metrics calculation</td>
+          <td><strong>mart_loan_performance</strong></td>
+          <td><span class="layer-gold">Gold</span></td>
+        </tr>
+        <tr>
+          <td>Silver Layer</td>
+          <td><code>fct_collections</code></td>
+          <td>bucket, dpd, amount, recovery_amount</td>
+          <td>Recovery rate, bucket aggregation</td>
+          <td><strong>mart_collections</strong></td>
+          <td><span class="layer-gold">Gold</span></td>
+        </tr>
+        <tr>
+          <td>Silver Layer</td>
+          <td><code>dim_customer_history (SCD2)</code></td>
+          <td>risk_band changes, is_current, valid_from, valid_to</td>
+          <td>Migration detection logic (prev vs current)</td>
+          <td><strong>mart_risk_migration</strong></td>
+          <td><span class="layer-gold">Gold</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     16. PROJECT ROADMAP
+══════════════════════════════════════════════════════════ -->
+<section class="page-break">
+  <div class="section-header">
+    <div class="section-num">Section 16</div>
+    <h2>Project Roadmap</h2>
+    <p class="lead">12-phase delivery plan aligned with the DEPI graduation timeline.</p>
+  </div>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 1000 480" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:1000px;display:block;margin:0 auto;">
+      <rect x="10" y="10" width="980" height="460" rx="14" fill="#F8FAFC" stroke="#E2E8F0"/>
+      <text x="500" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#374151" font-family="Segoe UI,sans-serif">PROJECT ROADMAP — Gantt Chart (12 Phases)</text>
+
+      <!-- Week labels -->
+      <text x="220" y="58" text-anchor="middle" font-size="10" fill="#94A3B8" font-family="Segoe UI,sans-serif">W1</text>
+      <text x="290" y="58" text-anchor="middle" font-size="10" fill="#94A3B8" font-family="Segoe UI,sans-serif">W2</text>
+      <text x="360" y="58" text-anchor="middle" font-size="10" fill="#94A3B8" font-family="Segoe UI,sans-serif">W3</text>
+      <text x="430" y="58" text-anchor="middle" font-size="10" fill="#94A3B8" font-family="Segoe UI,sans-serif">W4</text>
+      <text x="500" y="58" text-anchor="middle" font-size="10" fill="#94A3B8" font-family="Segoe UI,sans-serif">W5</text>
+      <text x="570" y="58" text-anchor="middle" font-size="10" fill="#94A3B8" font-family="Segoe UI,sans-serif">W6</text>
+      <text x="640" y="58" text-anchor="middle" font-size="10" fill="#94A3B8" font-family="Segoe UI,sans-serif">W7</text>
+      <text x="710" y="58" text-anchor="middle" font-size="10" fill="#94A3B8" font-family="Segoe UI,sans-serif">W8</text>
+      <text x="780" y="58" text-anchor="middle" font-size="10" fill="#94A3B8" font-family="Segoe UI,sans-serif">W9</text>
+      <text x="850" y="58" text-anchor="middle" font-size="10" fill="#94A3B8" font-family="Segoe UI,sans-serif">W10</text>
+      <text x="920" y="58" text-anchor="middle" font-size="10" fill="#94A3B8" font-family="Segoe UI,sans-serif">W11</text>
+      <text x="970" y="58" text-anchor="middle" font-size="10" fill="#94A3B8" font-family="Segoe UI,sans-serif">W12</text>
+
+      <!-- Grid lines -->
+      <line x1="185" y1="62" x2="185" y2="445" stroke="#E2E8F0" stroke-width="1"/>
+      <line x1="255" y1="62" x2="255" y2="445" stroke="#E2E8F0" stroke-width="1"/>
+      <line x1="325" y1="62" x2="325" y2="445" stroke="#E2E8F0" stroke-width="1"/>
+      <line x1="395" y1="62" x2="395" y2="445" stroke="#E2E8F0" stroke-width="1"/>
+      <line x1="465" y1="62" x2="465" y2="445" stroke="#E2E8F0" stroke-width="1"/>
+      <line x1="535" y1="62" x2="535" y2="445" stroke="#E2E8F0" stroke-width="1"/>
+      <line x1="605" y1="62" x2="605" y2="445" stroke="#E2E8F0" stroke-width="1"/>
+      <line x1="675" y1="62" x2="675" y2="445" stroke="#E2E8F0" stroke-width="1"/>
+      <line x1="745" y1="62" x2="745" y2="445" stroke="#E2E8F0" stroke-width="1"/>
+      <line x1="815" y1="62" x2="815" y2="445" stroke="#E2E8F0" stroke-width="1"/>
+      <line x1="885" y1="62" x2="885" y2="445" stroke="#E2E8F0" stroke-width="1"/>
+      <line x1="955" y1="62" x2="955" y2="445" stroke="#E2E8F0" stroke-width="1"/>
+
+      <!-- Phase rows -->
+      <!-- Phase label helper: left=185, each week=70px wide -->
+
+      <!-- P1: Analysis -->
+      <text x="30" y="85" font-size="10" font-weight="600" fill="#374151" font-family="Segoe UI,sans-serif">Phase 1</text>
+      <text x="30" y="97" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">Analysis &amp; Req</text>
+      <rect x="185" y="70" width="70" height="22" rx="4" fill="#1565C0"/>
+      <text x="220" y="85" text-anchor="middle" font-size="9" fill="white" font-family="Segoe UI,sans-serif">W1</text>
+
+      <!-- P2: Data Gen -->
+      <text x="30" y="120" font-size="10" font-weight="600" fill="#374151" font-family="Segoe UI,sans-serif">Phase 2</text>
+      <text x="30" y="132" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">Data Generation</text>
+      <rect x="255" y="105" width="70" height="22" rx="4" fill="#6D28D9"/>
+      <text x="290" y="120" text-anchor="middle" font-size="9" fill="white" font-family="Segoe UI,sans-serif">W2</text>
+
+      <!-- P3: Azure Setup -->
+      <text x="30" y="155" font-size="10" font-weight="600" fill="#374151" font-family="Segoe UI,sans-serif">Phase 3</text>
+      <text x="30" y="167" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">Azure Environment</text>
+      <rect x="255" y="140" width="140" height="22" rx="4" fill="#0078D4"/>
+      <text x="325" y="155" text-anchor="middle" font-size="9" fill="white" font-family="Segoe UI,sans-serif">W2 — W3</text>
+
+      <!-- P4: Bronze -->
+      <text x="30" y="190" font-size="10" font-weight="600" fill="#374151" font-family="Segoe UI,sans-serif">Phase 4</text>
+      <text x="30" y="202" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">Bronze Layer Dev</text>
+      <rect x="395" y="175" width="70" height="22" rx="4" fill="#78350F"/>
+      <text x="430" y="190" text-anchor="middle" font-size="9" fill="white" font-family="Segoe UI,sans-serif">W4</text>
+
+      <!-- P5: dbt Snapshots -->
+      <text x="30" y="225" font-size="10" font-weight="600" fill="#374151" font-family="Segoe UI,sans-serif">Phase 5</text>
+      <text x="30" y="237" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">dbt Snapshots SCD2</text>
+      <rect x="465" y="210" width="70" height="22" rx="4" fill="#6D28D9"/>
+      <text x="500" y="225" text-anchor="middle" font-size="9" fill="white" font-family="Segoe UI,sans-serif">W5</text>
+
+      <!-- P6: Silver -->
+      <text x="30" y="260" font-size="10" font-weight="600" fill="#374151" font-family="Segoe UI,sans-serif">Phase 6</text>
+      <text x="30" y="272" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">Silver Layer Dev</text>
+      <rect x="535" y="245" width="140" height="22" rx="4" fill="#374151"/>
+      <text x="605" y="260" text-anchor="middle" font-size="9" fill="white" font-family="Segoe UI,sans-serif">W6 — W7</text>
+
+      <!-- P7: Gold -->
+      <text x="30" y="295" font-size="10" font-weight="600" fill="#374151" font-family="Segoe UI,sans-serif">Phase 7</text>
+      <text x="30" y="307" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">Gold Layer Dev</text>
+      <rect x="675" y="280" width="140" height="22" rx="4" fill="#B45309"/>
+      <text x="745" y="295" text-anchor="middle" font-size="9" fill="white" font-family="Segoe UI,sans-serif">W8 — W9</text>
+
+      <!-- P8: Airflow -->
+      <text x="30" y="330" font-size="10" font-weight="600" fill="#374151" font-family="Segoe UI,sans-serif">Phase 8</text>
+      <text x="30" y="342" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">Airflow Orchestration</text>
+      <rect x="745" y="315" width="70" height="22" rx="4" fill="#017CEE"/>
+      <text x="780" y="330" text-anchor="middle" font-size="9" fill="white" font-family="Segoe UI,sans-serif">W9</text>
+
+      <!-- P9: Power BI -->
+      <text x="30" y="365" font-size="10" font-weight="600" fill="#374151" font-family="Segoe UI,sans-serif">Phase 9</text>
+      <text x="30" y="377" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">Power BI Dashboards</text>
+      <rect x="815" y="350" width="70" height="22" rx="4" fill="#F59E0B"/>
+      <text x="850" y="365" text-anchor="middle" font-size="9" fill="white" font-family="Segoe UI,sans-serif">W10</text>
+
+      <!-- P10: Testing -->
+      <text x="30" y="400" font-size="10" font-weight="600" fill="#374151" font-family="Segoe UI,sans-serif">Phase 10</text>
+      <text x="30" y="412" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">Testing &amp; Quality</text>
+      <rect x="885" y="385" width="70" height="22" rx="4" fill="#B91C1C"/>
+      <text x="920" y="400" text-anchor="middle" font-size="9" fill="white" font-family="Segoe UI,sans-serif">W11</text>
+
+      <!-- P11-12: Documentation -->
+      <text x="30" y="435" font-size="10" font-weight="600" fill="#374151" font-family="Segoe UI,sans-serif">Phase 11-12</text>
+      <text x="30" y="447" font-size="9" fill="#6B7280" font-family="Segoe UI,sans-serif">Docs &amp; Handover</text>
+      <rect x="885" y="420" width="70" height="22" rx="4" fill="#047857"/>
+      <text x="920" y="435" text-anchor="middle" font-size="9" fill="white" font-family="Segoe UI,sans-serif">W11-12</text>
+
+    </svg>
+    <p class="diagram-caption">Figure 11 — Project Roadmap: 12-week Gantt chart showing phase dependencies and timeline</p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     17. RISKS & MITIGATION
+══════════════════════════════════════════════════════════ -->
+<section class="page-break">
+  <div class="section-header">
+    <div class="section-num">Section 17</div>
+    <h2>Risks &amp; Mitigation Strategy</h2>
+    <p class="lead">Identified risks with probability, impact, and mitigation plans.</p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Risk</th><th>Probability</th><th>Impact</th><th>Category</th><th>Mitigation</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>R-01</strong></td>
+          <td>Data quality issues in source CSV (nulls, wrong types, out-of-range values)</td>
+          <td><span class="badge badge-red">High</span></td>
+          <td><span class="badge badge-red">High</span></td>
+          <td>Data Quality</td>
+          <td>dbt not_null + accepted_values tests at Bronze ingestion; quarantine rows; alert on failure</td>
+        </tr>
+        <tr>
+          <td><strong>R-02</strong></td>
+          <td>Schema changes in source systems break downstream models</td>
+          <td><span class="badge badge-amber">Medium</span></td>
+          <td><span class="badge badge-red">High</span></td>
+          <td>Technical</td>
+          <td>Metadata framework; contract tests via dbt; CI pipeline catches schema drift before deploy</td>
+        </tr>
+        <tr>
+          <td><strong>R-03</strong></td>
+          <td>Late or missing source data delivery (CSV not landing before pipeline)</td>
+          <td><span class="badge badge-amber">Medium</span></td>
+          <td><span class="badge badge-amber">Medium</span></td>
+          <td>Operational</td>
+          <td>Airflow FileSensor waits for file arrival; freshness check alerts if no data within 2h</td>
+        </tr>
+        <tr>
+          <td><strong>R-04</strong></td>
+          <td>SCD2 logic errors causing duplicate current records</td>
+          <td><span class="badge badge-blue">Low</span></td>
+          <td><span class="badge badge-red">Critical</span></td>
+          <td>Data Model</td>
+          <td>dbt unique test on (customer_id + is_current=TRUE); automated test blocks deployment</td>
+        </tr>
+        <tr>
+          <td><strong>R-05</strong></td>
+          <td>Azure cost overrun (AKS cluster running 24/7)</td>
+          <td><span class="badge badge-amber">Medium</span></td>
+          <td><span class="badge badge-amber">Medium</span></td>
+          <td>Financial</td>
+          <td>AKS auto-scale down; Azure cost alerts at $200; use spot nodes for non-critical workers</td>
+        </tr>
+        <tr>
+          <td><strong>R-06</strong></td>
+          <td>Airflow pipeline timeout on large data volume runs</td>
+          <td><span class="badge badge-blue">Low</span></td>
+          <td><span class="badge badge-amber">Medium</span></td>
+          <td>Performance</td>
+          <td>Synapse Serverless auto-scales; set Airflow task timeout to 2h; incremental loads only</td>
+        </tr>
+        <tr>
+          <td><strong>R-07</strong></td>
+          <td>Power BI DirectQuery performance degradation on large Gold mart</td>
+          <td><span class="badge badge-amber">Medium</span></td>
+          <td><span class="badge badge-blue">Low</span></td>
+          <td>Performance</td>
+          <td>Add indexed views on Synapse; switch to Import mode for static dimensions</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="diagram-wrap" style="margin-top:20px;">
+    <svg viewBox="0 0 500 380" xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width:500px;display:block;margin:0 auto;">
+      <rect x="10" y="10" width="480" height="360" rx="14" fill="#F8FAFC" stroke="#E2E8F0"/>
+      <text x="250" y="34" text-anchor="middle" font-size="12" font-weight="700" fill="#374151" font-family="Segoe UI,sans-serif">Risk Matrix</text>
+
+      <!-- Axes -->
+      <line x1="80" y1="300" x2="460" y2="300" stroke="#374151" stroke-width="1.5"/>
+      <line x1="80" y1="80" x2="80" y2="300" stroke="#374151" stroke-width="1.5"/>
+      <text x="270" y="330" text-anchor="middle" font-size="11" fill="#374151" font-family="Segoe UI,sans-serif">Probability →</text>
+      <text x="30" y="195" text-anchor="middle" font-size="11" fill="#374151" font-family="Segoe UI,sans-serif" transform="rotate(-90,30,195)">Impact →</text>
+
+      <!-- Grid zones -->
+      <rect x="80" y="80" width="126" height="73" fill="#DCFCE7" opacity="0.6"/>
+      <rect x="206" y="80" width="127" height="73" fill="#FEF9C3" opacity="0.6"/>
+      <rect x="333" y="80" width="127" height="73" fill="#FEF2F2" opacity="0.6"/>
+      <rect x="80" y="153" width="126" height="73" fill="#FEF9C3" opacity="0.6"/>
+      <rect x="206" y="153" width="127" height="73" fill="#FEF9C3" opacity="0.6"/>
+      <rect x="333" y="153" width="127" height="73" fill="#FEF2F2" opacity="0.6"/>
+      <rect x="80" y="226" width="126" height="74" fill="#FEF9C3" opacity="0.6"/>
+      <rect x="206" y="226" width="127" height="74" fill="#FEF2F2" opacity="0.6"/>
+      <rect x="333" y="226" width="127" height="74" fill="#FEF2F2" opacity="0.6"/>
+
+      <!-- Axis labels -->
+      <text x="143" y="316" text-anchor="middle" font-size="10" fill="#6B7280" font-family="Segoe UI,sans-serif">Low</text>
+      <text x="270" y="316" text-anchor="middle" font-size="10" fill="#6B7280" font-family="Segoe UI,sans-serif">Medium</text>
+      <text x="396" y="316" text-anchor="middle" font-size="10" fill="#6B7280" font-family="Segoe UI,sans-serif">High</text>
+      <text x="68" y="300" text-anchor="end" font-size="10" fill="#6B7280" font-family="Segoe UI,sans-serif">L</text>
+      <text x="68" y="227" text-anchor="end" font-size="10" fill="#6B7280" font-family="Segoe UI,sans-serif">M</text>
+      <text x="68" y="153" text-anchor="end" font-size="10" fill="#6B7280" font-family="Segoe UI,sans-serif">H</text>
+      <text x="68" y="80" text-anchor="end" font-size="10" fill="#6B7280" font-family="Segoe UI,sans-serif">C</text>
+
+      <!-- Risk bubbles -->
+      <!-- R-01 High/High -->
+      <circle cx="396" cy="116" r="22" fill="#B91C1C" opacity="0.85"/>
+      <text x="396" y="120" text-anchor="middle" font-size="10" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">R-01</text>
+
+      <!-- R-02 Medium/High -->
+      <circle cx="270" cy="116" r="22" fill="#D97706" opacity="0.85"/>
+      <text x="270" y="120" text-anchor="middle" font-size="10" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">R-02</text>
+
+      <!-- R-03 Medium/Medium -->
+      <circle cx="270" cy="189" r="20" fill="#CA8A04" opacity="0.85"/>
+      <text x="270" y="193" text-anchor="middle" font-size="10" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">R-03</text>
+
+      <!-- R-04 Low/Critical -->
+      <circle cx="143" cy="80" r="22" fill="#7C3AED" opacity="0.85"/>
+      <text x="143" y="84" text-anchor="middle" font-size="10" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">R-04</text>
+
+      <!-- R-05 Medium/Medium -->
+      <circle cx="310" cy="210" r="18" fill="#CA8A04" opacity="0.85"/>
+      <text x="310" y="214" text-anchor="middle" font-size="10" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">R-05</text>
+
+      <!-- R-06 Low/Medium -->
+      <circle cx="143" cy="189" r="18" fill="#059669" opacity="0.85"/>
+      <text x="143" y="193" text-anchor="middle" font-size="10" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">R-06</text>
+
+      <!-- R-07 Medium/Low -->
+      <circle cx="270" cy="263" r="18" fill="#059669" opacity="0.85"/>
+      <text x="270" y="267" text-anchor="middle" font-size="10" font-weight="700" fill="white" font-family="Segoe UI,sans-serif">R-07</text>
+
+      <!-- Legend -->
+      <circle cx="100" cy="348" r="8" fill="#B91C1C" opacity="0.8"/>
+      <text x="112" y="352" font-size="9" fill="#374151" font-family="Segoe UI,sans-serif">Critical priority</text>
+      <circle cx="210" cy="348" r="8" fill="#D97706" opacity="0.8"/>
+      <text x="222" y="352" font-size="9" fill="#374151" font-family="Segoe UI,sans-serif">High priority</text>
+      <circle cx="310" cy="348" r="8" fill="#059669" opacity="0.8"/>
+      <text x="322" y="352" font-size="9" fill="#374151" font-family="Segoe UI,sans-serif">Monitor</text>
+    </svg>
+    <p class="diagram-caption">Figure 12 — Risk Matrix: Probability vs. Impact for all 7 identified project risks</p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     18. TECHNOLOGY STACK SUMMARY
+══════════════════════════════════════════════════════════ -->
+<section class="page-break">
+  <div class="section-header">
+    <div class="section-num">Section 18</div>
+    <h2>Technology Stack Summary</h2>
+    <p class="lead">Complete technology inventory with justifications for each selection.</p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Layer</th><th>Technology</th><th>Version</th><th>Role</th><th>Why Chosen</th></tr></thead>
+      <tbody>
+        <tr><td>Programming</td><td><strong>🐍 Python</strong></td><td>3.11+</td><td>Data generation, ingestion scripts, Airflow operators</td><td>Industry standard; rich ecosystem (pandas, faker, requests)</td></tr>
+        <tr><td>Data Generation</td><td><strong>Faker + Pandas</strong></td><td>Latest</td><td>Synthetic FinTech dataset creation</td><td>Realistic data with controlled distributions</td></tr>
+        <tr><td>Cloud Platform</td><td><strong>☁️ Microsoft Azure</strong></td><td>—</td><td>All infrastructure hosting</td><td>Enterprise-grade; native integration with Power BI; cost-effective for academic project</td></tr>
+        <tr><td>Raw Storage</td><td><strong>🏔️ Azure Data Lake Gen2</strong></td><td>—</td><td>Bronze + Silver + Gold file storage</td><td>Hierarchical namespace; native Synapse integration; scalable petabyte storage</td></tr>
+        <tr><td>Data Warehouse</td><td><strong>⚡ Azure Synapse Analytics</strong></td><td>—</td><td>Serverless SQL queries on ADLS; T-SQL MERGE for SCD2</td><td>Pay-per-query (academic budget-friendly); no server management; native ADLS support</td></tr>
+        <tr><td>Transformation</td><td><strong>🔴 dbt Core</strong></td><td>1.7+</td><td>Staging → Snapshots → Intermediate → Marts</td><td>SQL-first approach; built-in testing; lineage docs; SCD2 snapshots out of the box</td></tr>
+        <tr><td>SCD Type 2</td><td><strong>dbt Snapshots</strong></td><td>—</td><td>Customer history + Limit history</td><td>Native dbt feature; strategy=check on tracked columns; zero custom code needed</td></tr>
+        <tr><td>Incremental Load</td><td><strong>Synapse MERGE</strong></td><td>T-SQL</td><td>MATCHED/NOT MATCHED upsert logic</td><td>Native T-SQL; atomic operation; handles SCD2 open/close in one statement</td></tr>
+        <tr><td>Orchestration</td><td><strong>🌀 Apache Airflow</strong></td><td>2.x</td><td>DAG-based pipeline scheduling and monitoring</td><td>Industry standard; rich operator library; web UI; Kubernetes-native execution</td></tr>
+        <tr><td>Query Language</td><td><strong>🗄️ SQL / T-SQL</strong></td><td>—</td><td>All transformations, dbt models, Silver/Gold layer queries</td><td>Universal; Synapse uses T-SQL dialect; well-suited for dimensional modeling</td></tr>
+        <tr><td>Data Quality</td><td><strong>dbt Tests + Freshness</strong></td><td>—</td><td>Structural + domain + timeliness validation</td><td>Declarative YAML config; CI/CD-integrated; blocks deployment on failure</td></tr>
+        <tr><td>Reporting</td><td><strong>📊 Power BI</strong></td><td>—</td><td>4 operational and executive dashboards</td><td>Native Synapse connector; DirectQuery support; most common BI tool in FinTech</td></tr>
+        <tr><td>Source Control</td><td><strong>🐙 GitHub</strong></td><td>—</td><td>dbt project, Airflow DAGs, Python scripts, documentation</td><td>Standard; GitHub Actions CI/CD; free for academic use</td></tr>
+        <tr><td>Documentation</td><td><strong>GitHub Wiki + dbt docs</strong></td><td>—</td><td>Architecture docs, data dictionary, lineage graph</td><td>dbt generate docs creates interactive lineage; GitHub Wiki for runbooks</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     19. GLOSSARY
+══════════════════════════════════════════════════════════ -->
+<section class="page-break">
+  <div class="section-header">
+    <div class="section-num">Section 19</div>
+    <h2>Glossary</h2>
+    <p class="lead">Key terms and definitions used throughout this document.</p>
+  </div>
+
+  <div class="card-grid card-grid-2">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Term</th><th>Definition</th></tr></thead>
+        <tbody>
+          <tr><td><strong>C4 Model</strong></td><td>A hierarchical architecture diagramming approach by Simon Brown: Context, Container, Component, Code</td></tr>
+          <tr><td><strong>Medallion Architecture</strong></td><td>Lakehouse pattern with Bronze (raw), Silver (cleaned/historized), Gold (business-ready) layers</td></tr>
+          <tr><td><strong>SCD Type 2</strong></td><td>Slowly Changing Dimension Type 2 — tracks historical changes by adding new rows with effective dates</td></tr>
+          <tr><td><strong>Customer 360</strong></td><td>A complete, single view of a customer aggregating all data points (profile, risk, loans, collections)</td></tr>
+          <tr><td><strong>DPD</strong></td><td>Days Past Due — number of days a loan payment is overdue</td></tr>
+          <tr><td><strong>DAG</strong></td><td>Directed Acyclic Graph — Airflow's pipeline definition structure</td></tr>
+          <tr><td><strong>dbt</strong></td><td>data build tool — SQL-based transformation framework with testing and documentation</td></tr>
+          <tr><td><strong>ADLS Gen2</strong></td><td>Azure Data Lake Storage Generation 2 — hierarchical namespace file storage on Azure</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Term</th><th>Definition</th></tr></thead>
+        <tbody>
+          <tr><td><strong>AKS</strong></td><td>Azure Kubernetes Service — managed Kubernetes cluster for running containerized Airflow</td></tr>
+          <tr><td><strong>Synapse</strong></td><td>Azure Synapse Analytics — serverless SQL query engine integrated with ADLS</td></tr>
+          <tr><td><strong>Mart</strong></td><td>A specialized, pre-aggregated dataset optimized for a specific business domain</td></tr>
+          <tr><td><strong>PIT</strong></td><td>Point-In-Time — ability to query data as it was at any historical date</td></tr>
+          <tr><td><strong>Risk Migration</strong></td><td>Movement of a customer between risk bands (LOW/MEDIUM/HIGH) over time</td></tr>
+          <tr><td><strong>Credit Limit</strong></td><td>Maximum credit amount approved for a customer; tracked historically via SCD2</td></tr>
+          <tr><td><strong>ELT</strong></td><td>Extract-Load-Transform — data is loaded raw first, then transformed in the warehouse</td></tr>
+          <tr><td><strong>Lineage</strong></td><td>End-to-end data flow documentation showing how data moves from source to consumption</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div style="margin-top:48px;padding:24px;background:var(--navy);border-radius:12px;color:rgba(255,255,255,0.7);font-size:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+      <div>
+        <div style="font-size:16px;font-weight:700;color:white;margin-bottom:4px;">FinTech Customer 360 Lakehouse Platform</div>
+        <div>Architecture Design Document — C4 Model | DEPI AI &amp; Data Engineering Program</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="color:white;font-weight:600;">Version 1.0 | November 2026</div>
+        <div>Confidential — Academic Use Only</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div><!-- /container -->
+
+<!-- Print Button -->
+<button class="print-btn no-print" onclick="window.print()">🖨️ Export to PDF</button>
+
+<script>
+  // Add smooth scroll highlight on TOC click
+  document.querySelectorAll('.toc-item').forEach(item => {
+    item.style.cursor = 'pointer';
+    item.addEventListener('click', () => {
+      const num = item.querySelector('.toc-num').textContent;
+      const sections = document.querySelectorAll('section');
+      if (sections[parseInt(num)-1]) {
+        sections[parseInt(num)-1].scrollIntoView({behavior:'smooth'});
+      }
+    });
+  });
+</script>
+
+</body>
+</html>

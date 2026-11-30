@@ -1,0 +1,29 @@
+name: fintech_customer360
+version: "1.1.0"
+config-version: 2
+profile: fintech
+
+model-paths: ["models"]
+snapshot-paths: ["snapshots"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+clean-targets: ["target", "dbt_packages"]
+
+# The PII salt is not a dbt var any more: it lives in the table security.pii_salt (see macros/hash_pii.sql).
+
+# Architecture document v1.1 §5/§9: staging views + silver tables in schema silver, marts in schema gold
+models:
+  fintech_customer360:
+    staging:
+      +materialized: view
+      +schema: silver
+    silver:
+      +materialized: table
+      +schema: silver
+    marts:
+      +materialized: table
+      +schema: gold
+seeds:
+  fintech_customer360:
+    +schema: silver

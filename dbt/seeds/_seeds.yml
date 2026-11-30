@@ -1,0 +1,12 @@
+version: 2
+seeds:
+  - name: dim_date
+    description: Calendar 2021-01-01 .. 2046-12-31 (date_sk = yyyymmdd; the longest loans mature in 2046).
+    config:
+      column_types: {date_sk: integer, full_date: date, year: integer, quarter: integer, month: integer,
+                     iso_week: integer, day_of_week: integer, is_month_end: integer}
+    columns:
+      - name: date_sk
+        data_tests: [unique, not_null]
+  - name: risk_band_rules
+    description: The source system's score bands (used only to check risk_band, never to compute it).

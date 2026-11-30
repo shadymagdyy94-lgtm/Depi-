@@ -1,0 +1,101 @@
+# FinTech Customer 360 — dashboard access model (ONE file to edit for departments, roles and permissions)
+#
+# departments : the business units (names are placeholders until the owner gives the real list)
+# pages       : what each page shows (fixed by the code: executive, customer360, lending, collections, risk,
+#               retail, data_quality, admin)
+# roles       : what a user of that role may do
+#   pages       -> pages the role can open
+#   segments    -> customer segments whose data the role sees ("*" = all). Applied in SQL on the server (row-level security)
+#   cities      -> governorates the role sees ("*" = all)
+#   pii         -> full   : real names
+#                  masked : names masked (K*** A***)
+#                  none   : no names, no single-customer pages
+#   export      -> may download CSV
+#   admin       -> may see the users / roles page
+# Users live in config/users.yaml (NOT in git), managed with:  python dashboard/manage_users.py
+
+departments:
+  executive:     {name: "Executive Management"}
+  risk:          {name: "Risk Management"}
+  lending:       {name: "Lending / Credit"}
+  collections:   {name: "Collections"}
+  retail:        {name: "Retail Banking & Payments"}
+  customer_care: {name: "Customer Service"}
+  data:          {name: "Data & IT"}
+
+roles:
+  admin:
+    label: "Administrator"
+    pages: [executive, customer360, lending, collections, risk, retail, data_quality, admin]
+    segments: ["*"]
+    cities: ["*"]
+    pii: full
+    export: true
+    admin: true
+  executive:
+    label: "Executive (all data, read only)"
+    pages: [executive, customer360, lending, collections, risk, retail]
+    segments: ["*"]
+    cities: ["*"]
+    pii: masked
+    export: true
+    admin: false
+  risk_analyst:
+    label: "Risk analyst"
+    pages: [executive, risk, lending, customer360]
+    segments: ["*"]
+    cities: ["*"]
+    pii: masked
+    export: true
+    admin: false
+  lending_officer:
+    label: "Lending officer"
+    pages: [lending, customer360]
+    segments: ["*"]
+    cities: ["*"]
+    pii: masked
+    export: false
+    admin: false
+  collections_agent:
+    label: "Collections agent (Mass segment)"
+    pages: [collections, customer360]
+    segments: ["Mass"]
+    cities: ["*"]
+    pii: full
+    export: false
+    admin: false
+  retail_manager:
+    label: "Retail & payments manager"
+    pages: [retail, executive]
+    segments: ["*"]
+    cities: ["*"]
+    pii: none
+    export: true
+    admin: false
+  customer_care:
+    label: "Customer service"
+    pages: [customer360]
+    segments: ["*"]
+    cities: ["*"]
+    pii: full
+    export: false
+    admin: false
+  data_engineer:
+    label: "Data engineer"
+    pages: [data_quality, executive]
+    segments: ["*"]
+    cities: ["*"]
+    pii: none
+    export: true
+    admin: false
+
+# Demo users created by `python dashboard/manage_users.py init` (random passwords -> config/initial_credentials.txt)
+demo_users:
+  - {username: admin,       name: "System Admin",          department: data,          role: admin}
+  - {username: ceo,         name: "Chief Executive",       department: executive,     role: executive}
+  - {username: risk1,       name: "Risk Analyst",          department: risk,          role: risk_analyst}
+  - {username: lending1,    name: "Lending Officer",       department: lending,       role: lending_officer}
+  - {username: collector1,  name: "Collections Agent",     department: collections,   role: collections_agent}
+  - {username: retail1,     name: "Retail Manager",        department: retail,        role: retail_manager}
+  - {username: care1,       name: "Customer Service Agent", department: customer_care, role: customer_care}
+  - {username: dataeng1,    name: "Data Engineer",         department: data,          role: data_engineer}

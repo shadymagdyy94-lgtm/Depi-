@@ -1,0 +1,27 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+lake/
+warehouse/
+.pytest_cache/
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+landing/
+
+# dashboard
+dashboard/config/users.yaml
+dashboard/config/initial_credentials.txt
+dbt/local_env.bat
+dashboard/config/login_attempts.json
+dashboard/config/recovery.json
+dashboard/.env
+
+# generated synthetic data (rebuild: python data_generation/generate_data.py, seed 42) - too big for git
+data/csv/
+data/db/
+data/excel/
+data/parquet/
+data_generation/*.log
+*.bak-*
