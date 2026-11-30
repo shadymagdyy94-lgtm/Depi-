@@ -52,8 +52,10 @@ def main() -> int:
     if root is None:
         box(f"The project folder was not found ({DEFAULT_ROOT}).\nIt must contain .venv and dashboard\\app.py.", 0x10)
         return 1
-    # drive E: (Shady 2026-11-30: install on partition E), else the user's Programs folder
-    default = Path(r"E:\Programs\FinTech360") if Path("E:/").exists() else Path(os.environ["LOCALAPPDATA"]) / "Programs" / "FinTech360"
+    # same drive as the project when it is not C: (Shady 2026-11-30: E:\Programs\FinTech360), else the user's Programs
+    drive = root.drive.upper()
+    default = (Path(drive + "\\") / "Programs" / "FinTech360" if drive and drive != "C:"
+               else Path(os.environ["LOCALAPPDATA"]) / "Programs" / "FinTech360")
     target = Path(arg("--target") or default)
     target.mkdir(parents=True, exist_ok=True)
     exe, ico = target / "FinTech360.exe", target / "fintech360.ico"

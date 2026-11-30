@@ -30,3 +30,4 @@ dashboard/config/ops_logs/
 dashboard/config/ops.lock
 desktop_app/build/
 desktop_app/dist/
+setup_new_pc.log

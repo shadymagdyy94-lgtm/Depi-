@@ -501,16 +501,21 @@ def write_excel(df: pd.DataFrame, path: Path, name: str):
     wb.close()
 
 
-def write_all(tables: dict, small_excel_only: bool):
-    for sub in ("csv", "parquet", "excel", "db"):
+def write_all(tables: dict, small_excel_only: bool, formats=("csv", "parquet", "excel", "db")):
+    for sub in formats:
         (DATA / sub).mkdir(parents=True, exist_ok=True)
     for name, df in tables.items():
         df.to_csv(DATA / "csv" / f"{name}.csv", index=False, encoding="utf-8")
-        df.to_parquet(DATA / "parquet" / f"{name}.parquet", index=False)
+        if "parquet" in formats:
+            df.to_parquet(DATA / "parquet" / f"{name}.parquet", index=False)
         print(f"  {name}: {len(df):,} rows")
+    if "excel" not in formats and "db" not in formats:
+        return
     # Excel: one workbook per table (Excel's sheet limit is ~1M rows -> big tables split into parts)
-    for name, df in tables.items():
+    for name, df in tables.items() if "excel" in formats else ():
         write_excel(df, DATA / "excel" / f"{name}.xlsx", name)
+    if "db" not in formats:
+        return
     # SQLite database with keys + indexes, ready to query or to export to the warehouse
     db = DATA / "db" / "fintech_source.db"
     if db.exists():
@@ -549,6 +554,9 @@ def main():
     ap.add_argument("--customers", type=int, default=100_000)
     ap.add_argument("--transactions", type=int, default=0, help="default = 10 per customer")
     ap.add_argument("--out", type=Path, default=None, help="output folder (default: data/); use it for test runs")
+    ap.add_argument("--formats", nargs="*", default=["csv", "parquet", "excel", "db"],
+                    choices=["csv", "parquet", "excel", "db"],
+                    help="what to write (csv is always written: Bronze reads it); a new PC needs only csv parquet")
     ap.add_argument("--only", nargs="*", default=None,
                     help="write only these tables (all are still generated, so they match a full run); the SQLite table is replaced")
     args = ap.parse_args()
@@ -576,7 +584,7 @@ def main():
     if args.only:
         write_only({k: tables[k] for k in args.only})
     else:
-        write_all(tables, small_excel_only=False)
+        write_all(tables, small_excel_only=False, formats=tuple(set(args.formats) | {"csv"}))
     print(f"Done in {time.time() - t0:,.0f}s")
 
 
