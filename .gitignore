@@ -25,3 +25,8 @@ data/excel/
 data/parquet/
 data_generation/*.log
 *.bak-*
+dashboard/config/admin_audit.jsonl
+dashboard/config/ops_logs/
+dashboard/config/ops.lock
+desktop_app/build/
+desktop_app/dist/

@@ -500,17 +500,155 @@ def admin():
     guard("admin")
     st.title("🔐 " + t("Users & permissions"))
     a = load_access()
-    st.caption(t("Edit dashboard/config/access.yaml (departments, roles) and use dashboard/manage_users.py (users). Read-only here."))
-    st.subheader(t("Departments"))
-    table(pd.DataFrame([{"key": k, "name": t(v["name"])} for k, v in a["departments"].items()]))
-    st.subheader(t("Roles"))
-    table(pd.DataFrame([{"role": k, "label": t(r["label"]), "pages": ", ".join(t(PAGES[p][0]) for p in r["pages"]),
-                         "segments": ", ".join(r["segments"]), "cities": ", ".join(r["cities"]), "names": t(r["pii"]),
-                         "export": r["export"], "admin": r["admin"]} for k, r in a["roles"].items()]))
+    if user().execute:
+        st.caption(t("Read + execute: you can add and change users here. Every change is recorded in the audit log."))
+    else:
+        st.caption(t("Edit dashboard/config/access.yaml (departments, roles) and use dashboard/manage_users.py (users). Read-only here."))
     st.subheader(t("Users"))
     table(pd.DataFrame([{"username": k, "name": u["name"], "department": u["department"], "role": u["role"],
                          "email": "✔" if u.get("email") else "", "phone": "✔" if u.get("phone") else "",
                          "active": u.get("active", True)} for k, u in sorted(load_users().items())]))
+    if user().execute:
+        manage_users_ui(a)
+    st.subheader(t("Roles"))
+    table(pd.DataFrame([{"role": k, "label": t(r["label"]), "pages": ", ".join(t(PAGES[p][0]) for p in r["pages"]),
+                         "segments": ", ".join(r["segments"]), "cities": ", ".join(r["cities"]), "names": t(r["pii"]),
+                         "export": r["export"], "admin": r["admin"], "execute": bool(r.get("execute", False))}
+                        for k, r in a["roles"].items()]))
+    st.subheader(t("Departments"))
+    table(pd.DataFrame([{"key": k, "name": t(v["name"])} for k, v in a["departments"].items()]))
+
+
+def manage_users_ui(a):
+    """Add / change users (execute permission). Your own account cannot be disabled, deleted or demoted here, so an
+    administrator can never lock themselves out."""
+    import account
+    import ops
+    from auth import save_users
+    from manage_users import new_password
+    me = user().username
+    roles = list(a["roles"])
+    depts = list(a["departments"])
+    st.subheader("✏️ " + t("Change users"))
+    tab_add, tab_edit = st.tabs([t("Add user"), t("Edit user")])
+    with tab_add:
+        with st.form("add_user", clear_on_submit=True):
+            c1, c2 = st.columns(2)
+            uname = c1.text_input(t("Username")).strip().lower()
+            full = c2.text_input(t("Full name")).strip()
+            dept = c1.selectbox(t("Department"), depts, format_func=lambda d: t(a["departments"][d]["name"]))
+            role = c2.selectbox(t("Role"), roles, format_func=lambda r: t(a["roles"][r]["label"]))
+            if st.form_submit_button(t("Add user"), type="primary"):
+                users = load_users()
+                if not uname.isalnum() or not full:
+                    st.error(t("Username: letters and digits only; full name is required."))
+                elif uname in users:
+                    st.error(t("This username already exists."))
+                else:
+                    pw = new_password()
+                    users[uname] = {"name": full, "department": dept, "role": role, "password": "", "active": True}
+                    save_users(users)
+                    account.set_password(uname, pw, must_change=True)
+                    ops.audit(me, "user:add", f"{uname} role={role} dept={dept}")
+                    st.success(f"{t('User created. One-time password (shown once, must be changed at first sign-in):')} {pw}")
+    with tab_edit:
+        users = load_users()
+        who = st.selectbox(t("User"), sorted(users), key="edit_who")
+        u = users[who]
+        own = who == me
+        st.caption(f"{u['name']} · {t(a['departments'].get(u['department'], {'name': u['department']})['name'])} · "
+                   f"{t(a['roles'][u['role']]['label'])} · {t('active') if u.get('active', True) else t('disabled')}")
+        c1, c2 = st.columns(2)
+        with c1.form("role_form"):
+            new_role = st.selectbox(t("Role"), roles, index=roles.index(u["role"]),
+                                    format_func=lambda r: t(a["roles"][r]["label"]), disabled=own)
+            new_dept = st.selectbox(t("Department"), depts, index=depts.index(u["department"]) if u["department"] in depts else 0,
+                                    format_func=lambda d: t(a["departments"][d]["name"]))
+            if st.form_submit_button(t("Save role and department")):
+                users = load_users()
+                users[who]["department"] = new_dept
+                if not own:
+                    users[who]["role"] = new_role
+                save_users(users)
+                ops.audit(me, "user:role", f"{who} role={users[who]['role']} dept={new_dept}")
+                st.success(t("Saved."))
+        with c2.form("contact_form"):
+            email = st.text_input(t("Recovery e-mail"), value=u.get("email", ""))
+            phone = st.text_input(t("Recovery phone (+20...)"), value=u.get("phone", ""))
+            if st.form_submit_button(t("Save contact")):
+                if email and "@" not in email:
+                    st.error(t("Invalid e-mail."))
+                elif phone and not (phone.startswith("+") and phone[1:].isdigit()):
+                    st.error(t("Phone must be in international format, e.g. +201001234567."))
+                else:
+                    users = load_users()
+                    for field, value in (("email", email.strip()), ("phone", phone.strip())):
+                        if value:
+                            users[who][field] = value
+                        else:
+                            users[who].pop(field, None)
+                    save_users(users)
+                    ops.audit(me, "user:contact", who)
+                    st.success(t("Saved."))
+        b1, b2, b3 = st.columns(3)
+        if b1.button(t("Reset password"), key="reset_pw"):
+            pw = new_password()
+            account.set_password(who, pw, must_change=True)
+            ops.audit(me, "user:reset_password", who)
+            st.success(f"{t('New one-time password (shown once):')} {pw}")
+        active = u.get("active", True)
+        if b2.button(t("Disable") if active else t("Enable"), key="toggle_active", disabled=own):
+            users = load_users()
+            users[who]["active"] = not active
+            save_users(users)
+            ops.audit(me, "user:disable" if active else "user:enable", who)
+            st.rerun()
+        sure = b3.checkbox(t("Yes, delete this user"), key="del_sure", disabled=own)
+        if b3.button(t("Delete user"), key="del_user", disabled=own or not sure, type="primary"):
+            users = load_users()
+            users.pop(who, None)
+            save_users(users)
+            ops.audit(me, "user:delete", who)
+            st.rerun()
+        if own:
+            st.info(t("Your own account cannot be disabled, deleted or given another role here."))
+
+
+# ─────────────────────────── 9. Operations (execute) ───────────────────────────
+def operations():
+    guard("operations")
+    import ops
+    st.title("⚙️ " + t("Operations"))
+    if not user().execute:
+        st.error(t("You do not have access to this page."))
+        st.stop()
+    st.caption(t("Runs the data pipeline on this machine. One job at a time; pages may be slow while a job writes the warehouse."))
+    busy = ops.running()
+    if busy:
+        st.warning(f"{t('A job is running:')} {t(ops.JOBS[busy['job']][0])} · {busy['user']}")
+    keys = list(ops.JOBS)
+    job = st.radio(t("Job"), keys, format_func=lambda k: t(ops.JOBS[k][0]))
+    if st.button("▶️ " + t("Run"), type="primary", disabled=busy is not None):
+        box = st.empty()
+        lines = []
+
+        def show(line):
+            lines.append(line)
+            box.code("\n".join(lines[-40:]), language=None)
+        with st.spinner(t("Running…")):
+            try:
+                ok, log = ops.run_job(job, user().username, show)
+            except RuntimeError:
+                st.warning(t("Another job is already running. Try again when it finishes."))
+                st.stop()
+        st.cache_data.clear()                      # pages show the new data at once
+        (st.success if ok else st.error)(f"{t('Finished') if ok else t('Failed')} — {t('log')}: {log.name}")
+    st.subheader(t("Audit log"))
+    rows = ops.read_audit()
+    if rows:
+        table(pd.DataFrame(rows))
+    else:
+        st.caption(t("No actions yet."))
 
 
 PAGES = {
@@ -522,4 +660,5 @@ PAGES = {
     "retail": ("Retail & payments", "🏦", retail),
     "data_quality": ("Data quality", "🧪", data_quality),
     "admin": ("Users & permissions", "🔐", admin),
+    "operations": ("Operations", "⚙️", operations),
 }

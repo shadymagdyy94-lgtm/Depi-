@@ -17,15 +17,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import account  # noqa: E402
 from auth import login, refresh  # noqa: E402
 from i18n import t  # noqa: E402
-from theme import inject_css  # noqa: E402
+from theme import apply_mode, inject_css  # noqa: E402
 from views import PAGES  # noqa: E402
 
 st.set_page_config(page_title="FinTech Customer 360", page_icon="🏦", layout="wide")
 st.session_state.setdefault("lang", "ar")
+# Light / dark: Streamlit's own theme switch (menu ⋮ -> Settings -> Light / Dark / System; remembered by the browser).
+# Both palettes are in .streamlit/config.toml ([theme.light] / [theme.dark]); the page CSS and the charts follow the
+# active one. (Switching the theme from Python each run made the browser re-render in a loop - 2026-11-30.)
+st.session_state["mode"] = "dark" if st.context.theme.type == "dark" else "light"
 with st.sidebar:
     st.session_state["lang"] = "ar" if st.radio(t("Language"), ["العربية", "English"], horizontal=True,
                                                index=0 if st.session_state["lang"] == "ar" else 1) == "العربية" else "en"
-inject_css(st.session_state["lang"] == "ar")
+    st.caption("🌙 " + t("Dark mode: menu ⋮ (top corner) → Dark"))
+apply_mode(st.session_state["mode"])
+inject_css(st.session_state["lang"] == "ar", st.session_state["mode"])
 
 
 def sign_out():

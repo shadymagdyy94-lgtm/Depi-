@@ -13,7 +13,7 @@ CONFIG = Path(__file__).resolve().parent / "config"
 ACCESS = CONFIG / "access.yaml"
 USERS = CONFIG / "users.yaml"
 ROUNDS = 200_000
-PAGES = ["executive", "customer360", "lending", "collections", "risk", "retail", "data_quality", "admin"]
+PAGES = ["executive", "customer360", "lending", "collections", "risk", "retail", "data_quality", "admin", "operations"]
 PII_LEVELS = ["full", "masked", "none"]
 ATTEMPTS = CONFIG / "login_attempts.json"      # failed logins per username (git-ignored)
 MAX_FAILS, WINDOW, LOCK = 5, 15 * 60, 15 * 60  # 5 wrong passwords in 15 min -> locked 15 min (audit 2026-11-29 #11)
@@ -69,6 +69,8 @@ class User:
     admin: bool
     pw_version: int = 0          # bumped on every password change -> other open sessions are signed out
     must_change: bool = False    # first login with an issued password -> the user must set their own
+    execute: bool = False        # role may CHANGE things: edit users, run the pipeline (read + execute, 2026-11-30)
+    theme: str = "light"         # the user's display mode: light / dark
 
     def can(self, page: str) -> bool:
         return page in self.pages
@@ -137,7 +139,15 @@ def build_user(username: str, u: dict) -> User:
     dept = a["departments"].get(u["department"], {"name": u["department"]})
     return User(username, u["name"], u["department"], dept["name"], u["role"], r["label"], tuple(r["pages"]),
                 tuple(r["segments"]), tuple(r["cities"]), r["pii"], bool(r["export"]), bool(r["admin"]),
-                int(u.get("pw_version", 0)), bool(u.get("must_change", False)))
+                int(u.get("pw_version", 0)), bool(u.get("must_change", False)), bool(r.get("execute", False)),
+                "dark" if u.get("theme") == "dark" else "light")
+
+
+def set_theme(username: str, mode: str) -> None:
+    users = load_users()
+    if username in users and mode in ("light", "dark"):
+        users[username]["theme"] = mode
+        save_users(users)
 
 
 _DUMMY = hash_password(os.urandom(16).hex())

@@ -103,6 +103,35 @@ AR = {
     "Defaulted": "متعثر", "No Loans": "بدون قروض", "Verified": "موثّق", "Pending": "قيد المراجعة", "Rejected": "مرفوض",
     "Personal Loan": "قرض شخصي", "Auto Loan": "قرض سيارة", "Mortgage": "تمويل عقاري", "Consumer Durables": "سلع معمرة",
     "SME Loan": "قرض منشآت صغيرة", "BNPL": "اشتري الآن وادفع لاحقًا", "Current": "منتظم",
+    # read + execute (2026-11-30), dark mode
+    "Dark mode": "الوضع الليلي", "Dark mode: menu ⋮ (top corner) → Dark":
+        "الوضع الليلي: من قايمة ⋮ (فوق في الركن) ← Dark", "Operations": "العمليات", "Job": "المهمة", "Run": "تشغيل", "Running…": "جاري التشغيل…",
+    "Finished": "خلصت", "Failed": "فشلت", "log": "السجل", "Audit log": "سجل العمليات", "No actions yet.": "مفيش عمليات لسه.",
+    "A job is running:": "فيه مهمة شغالة:", "Another job is already running. Try again when it finishes.":
+        "فيه مهمة تانية شغالة. جرّب تاني لما تخلص.",
+    "Runs the data pipeline on this machine. One job at a time; pages may be slow while a job writes the warehouse.":
+        "بتشغّل خط البيانات على الجهاز ده. مهمة واحدة في المرة، والصفحات ممكن تبطأ وقت ما المهمة بتكتب في المستودع.",
+    "Load the extract into Bronze (days already loaded are skipped), then rebuild Silver and Gold":
+        "تحميل الاستخراج في Bronze (الأيام اللي اتحملت قبل كده بتتخطى) وبعدين إعادة بناء Silver وGold",
+    "Rebuild Silver and Gold with all tests": "إعادة بناء Silver وGold مع كل الاختبارات",
+    "Refresh the Gold marts only": "تحديث جداول Gold بس", "Run all data tests (no rebuild)": "تشغيل كل اختبارات البيانات (من غير إعادة بناء)",
+    "Read + execute: you can add and change users here. Every change is recorded in the audit log.":
+        "قراءة وتنفيذ: تقدر تضيف وتعدّل المستخدمين من هنا. كل تعديل بيتسجل في سجل العمليات.",
+    "Change users": "تعديل المستخدمين", "Add user": "إضافة مستخدم", "Edit user": "تعديل مستخدم", "User": "المستخدم",
+    "Full name": "الاسم بالكامل", "Department": "الإدارة", "Role": "الدور",
+    "Username: letters and digits only; full name is required.": "اسم المستخدم حروف وأرقام بس، والاسم بالكامل مطلوب.",
+    "This username already exists.": "اسم المستخدم ده موجود قبل كده.",
+    "User created. One-time password (shown once, must be changed at first sign-in):":
+        "اتعمل المستخدم. كلمة سر لمرة واحدة (بتظهر مرة واحدة، ولازم تتغير أول دخول):",
+    "Save role and department": "حفظ الدور والإدارة", "Saved.": "اتحفظ.", "Recovery e-mail": "إيميل الاسترجاع",
+    "Recovery phone (+20...)": "موبايل الاسترجاع (+20...)", "Save contact": "حفظ بيانات التواصل", "Invalid e-mail.": "الإيميل غلط.",
+    "Phone must be in international format, e.g. +201001234567.": "الموبايل لازم يكون بالصيغة الدولية، مثلًا +201001234567.",
+    "Reset password": "إعادة تعيين كلمة السر", "New one-time password (shown once):": "كلمة سر جديدة لمرة واحدة (بتظهر مرة واحدة):",
+    "Disable": "إيقاف", "Enable": "تفعيل", "Yes, delete this user": "أيوه، امسح المستخدم ده", "Delete user": "مسح المستخدم",
+    "Your own account cannot be disabled, deleted or given another role here.":
+        "حسابك نفسه مينفعش يتوقف أو يتمسح أو يتغير دوره من هنا.",
+    "active": "نشط", "disabled": "موقوف", "email": "الإيميل", "phone": "الموبايل", "failures": "الأخطاء",
+    "flash": "flash", "notice": "notice",
 }
 
 COLS_AR = {
@@ -123,7 +152,7 @@ COLS_AR = {
     "from_band": "من", "to_band": "إلى", "field": "البيان", "value": "القيمة", "key": "الكود", "name": "الاسم", "role": "الدور",
     "label": "الوصف", "pages": "الصفحات", "segments": "الشرائح", "cities": "المحافظات", "names": "الأسماء", "export": "تصدير",
     "admin": "أدمن", "username": "المستخدم", "department": "الإدارة", "email": "إيميل", "phone": "موبايل", "active": "نشط",
-    "node": "العنصر", "seconds": "ثواني", "failures": "الأخطاء", "t": "الجدول", "batch_id": "الدفعة", "table": "الجدول",
+    "execute": "تنفيذ", "time": "الوقت", "user": "المستخدم", "detail": "التفاصيل", "result": "النتيجة", "node": "العنصر", "seconds": "ثواني", "failures": "الأخطاء", "t": "الجدول", "batch_id": "الدفعة", "table": "الجدول",
     "extract_date": "تاريخ الاستخراج", "source_file": "الملف", "rows_source": "صفوف المصدر", "rows_written": "صفوف مكتوبة",
     "ingestion_time": "وقت التحميل", "gender": "النوع", "birth_date": "تاريخ الميلاد", "employment_type": "الوظيفة",
     "monthly_income_egp": "الدخل الشهري", "join_date": "تاريخ الانضمام", "kyc_status": "حالة التحقق", "borrower_category": "فئة المقترض",

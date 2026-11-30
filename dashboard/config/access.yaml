@@ -2,7 +2,7 @@
 #
 # departments : the business units (names are placeholders until the owner gives the real list)
 # pages       : what each page shows (fixed by the code: executive, customer360, lending, collections, risk,
-#               retail, data_quality, admin)
+#               retail, data_quality, admin, operations)
 # roles       : what a user of that role may do
 #   pages       -> pages the role can open
 #   segments    -> customer segments whose data the role sees ("*" = all). Applied in SQL on the server (row-level security)
@@ -12,6 +12,8 @@
 #                  none   : no names, no single-customer pages
 #   export      -> may download CSV
 #   admin       -> may see the users / roles page
+#   execute     -> may CHANGE things (read + execute): edit users on the users page and run the pipeline on the
+#                  operations page. Every action is written to config/admin_audit.jsonl. Default false (read only).
 # Users live in config/users.yaml (NOT in git), managed with:  python dashboard/manage_users.py
 
 departments:
@@ -26,12 +28,13 @@ departments:
 roles:
   admin:
     label: "Administrator"
-    pages: [executive, customer360, lending, collections, risk, retail, data_quality, admin]
+    pages: [executive, customer360, lending, collections, risk, retail, data_quality, admin, operations]
     segments: ["*"]
     cities: ["*"]
     pii: full
     export: true
     admin: true
+    execute: true
   executive:
     label: "Executive (all data, read only)"
     pages: [executive, customer360, lending, collections, risk, retail]
