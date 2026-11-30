@@ -43,6 +43,7 @@ def main() -> None:
                            f"set PII_SALT={salt}\r\n", encoding="utf-8", newline="")
     else:
         salt = read_salt()
+    WAREHOUSE.parent.mkdir(parents=True, exist_ok=True)   # a fresh clone has no warehouse folder yet
     con = duckdb.connect(str(WAREHOUSE))
     con.execute("create schema if not exists security")
     con.execute("create or replace table security.pii_salt (salt varchar not null)")
