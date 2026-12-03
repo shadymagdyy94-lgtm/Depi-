@@ -2,10 +2,10 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
   "name": "fddda7ce0fec5a80adc8",
   "position": {
-    "x": 771.2,
+    "x": 646.0,
     "y": 70,
     "z": 3000,
-    "width": 238.4,
+    "width": 196.66666666666666,
     "height": 110,
     "tabOrder": 3000
   },
@@ -20,14 +20,14 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Customer"
+                      "Entity": "As Of Date"
                     }
                   },
-                  "Property": "Total Overdue"
+                  "Property": "Credit Limit (as of)"
                 }
               },
-              "queryRef": "Customer.Total Overdue",
-              "nativeQueryRef": "Total Overdue"
+              "queryRef": "As Of Date.Credit Limit (as of)",
+              "nativeQueryRef": "Credit Limit (as of)"
             }
           ]
         }

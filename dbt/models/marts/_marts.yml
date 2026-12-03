@@ -79,6 +79,21 @@ models:
         data_tests:
           - not_null
           - dbt_utils.accepted_range: {min_value: 0, inclusive: false}
+  - name: mart_risk_band_trend
+    description: Customers by risk band as of every month end + the extract date x segment (point-in-time from the SCD2 history; doc §14 risk band trend).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns: {combination_of_columns: [snapshot_date_sk, risk_band, segment]}
+    columns:
+      - name: snapshot_date_sk
+        data_tests:
+          - not_null
+          - relationships: {to: ref('dim_date'), field: date_sk}
+      - name: risk_band
+        data_tests:
+          - accepted_values: {values: ['LOW', 'MEDIUM', 'HIGH']}
+      - name: customers
+        data_tests:
+          - dbt_utils.accepted_range: {min_value: 1}
   - name: mart_risk_migration
     description: One row per risk-band change between consecutive customer versions (BR-06); supports all six transitions (LOW->HIGH does not occur in the generated history).
     columns:

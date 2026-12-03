@@ -166,6 +166,7 @@ cd dbt
 | mart_collections | week (Monday) x DPD bucket x action x segment | 1,422 | recovery_rate = sum(recovered) / sum(due) = 11.17% overall |
 | mart_risk_migration | one row per risk-band change | 150,148 | from/to, direction, steps, is_direct_jump (int_customer_risk_changes, ephemeral) |
 | mart_portfolio_snapshot | month end (+ extract date) x segment x product x DPD bucket | 6,796 | arrears of the open book over time (BR-04/05, added 2026-12-03) |
+| mart_risk_band_trend | month end (+ extract date) x risk band x segment | 852 | customers by band from the SCD2 version valid that day (added 2026-12-03) |
 * Segment = the customer's point-in-time segment (version on the fact date) -> default analysis by segment and RLS.
 * Week = Monday on every engine (macro `week_start`; dbt.date_trunc('week') on T-SQL put Sundays in the next week).
 * Tests: generic (keys, ranges, accepted values, relationships to dim_customer_history / dim_date) + `tag:gold` singular
@@ -219,12 +220,17 @@ powerbi\BUILD_POWERBI.bat        export Gold -> powerbi\data\*.parquet, write th
 * Import mode: every table reads its Parquet file through the `DataFolder` parameter (this PC's `powerbi\data`). The DAG's
   `refresh_powerbi` task re-exports them locally after Gold passed its tests; on Azure it refreshes the Power BI service.
 * Model (doc §13): Date (date table), Segment, Customer (mart_customer360), Customer History, Limit History, Loans,
-  Installments, Loan Performance, Collections, Portfolio Snapshot, Risk Migration — 15 single-direction one-to-many
-  relationships (Installments relate to Customer, not Loans, to avoid two filter paths from Date). 25 DAX measures (Total
-  Customers, Total Portfolio, Total Overdue, Overdue %, Recovery Rate, Default Rate, NPL Ratio, Avg Utilization %,
-  Migrations worsened / improved, Arrears / Arrears 90+ ...).
+  Installments, Loan Performance, Collections, Portfolio Snapshot, Risk Band Trend, Risk Migration, As Of Date — 17
+  single-direction one-to-many relationships (Installments relate to Customer, not Loans, to avoid two filter paths from
+  Date; As Of Date has none on purpose). 33 DAX measures (Total Customers, Total Portfolio, Total Overdue, Overdue %,
+  Recovery Rate, Default Rate, NPL Ratio, Avg Utilization %, Migrations worsened / improved, Arrears / Arrears 90+,
+  Band Customers, Risk Band / Credit Score / Segment / Credit Limit (as of) ...).
   RLS: one role per segment (Mass, Affluent, Premium, SME Owner) on the Segment table. No phone / e-mail / national id.
-* Report (doc §14): Executive Summary · Customer 360 · Collections Analytics · Risk Analytics — 39 visuals.
+* Report (doc §14): Executive Summary · Customer 360 · Collections Analytics · Risk Analytics — 50 visuals. Customer 360
+  is point in time: the As-of date slicer (end of its range) picks the SCD2 version valid that day ('n/a' before the
+  customer joined, '–' until one customer is picked). Risk Analytics: score distribution (50-point bands) and customers
+  by risk band at month end (mart_risk_band_trend). Collections: arrears today by DPD bucket and by product. Slicers are
+  drop-downs without their own header (the header pushed the drop-down out of the box: fixed 2026-12-03).
 * Tests (`tests/test_powerbi.py`): TMDL columns = Parquet columns and types; every relationship key unique on the one side
   and without orphans; measures computed on the exported data = Gold; every field the report uses exists; every report
   file validates against Microsoft's PBIR JSON schemas (vendored in `powerbi/schemas`, MIT); the TMDL parses with

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "77734a6427eb53d9a437",
+  "position": {
+    "x": 1063.3333333333333,
+    "y": 70,
+    "z": 5000,
+    "width": 196.66666666666666,
+    "height": 110,
+    "tabOrder": 5000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Portfolio Snapshot"
+                    }
+                  },
+                  "Property": "Arrears 90+ %"
+                }
+              },
+              "queryRef": "Portfolio Snapshot.Arrears 90+ %",
+              "nativeQueryRef": "Arrears 90+ %"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

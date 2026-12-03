@@ -1,6 +1,10 @@
 table 'Customer History'
 	lineageTag: f63994a8-b99d-5b40-a839-e2c411438e69
 
+	measure 'Credit Score (version)' = MAX ( 'Customer History'[credit_score] )
+		formatString: 0
+		lineageTag: 53afff85-19a4-5ec6-be80-5b360d32845b
+
 	column customer_sk
 		dataType: string
 		isHidden

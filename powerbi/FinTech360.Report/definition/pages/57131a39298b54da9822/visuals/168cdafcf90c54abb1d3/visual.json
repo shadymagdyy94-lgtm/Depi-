@@ -2,10 +2,10 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
   "name": "168cdafcf90c54abb1d3",
   "position": {
-    "x": 270.4,
+    "x": 228.66666666666666,
     "y": 70,
     "z": 1000,
-    "width": 238.4,
+    "width": 196.66666666666666,
     "height": 110,
     "tabOrder": 1000
   },
@@ -20,14 +20,14 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Customer"
+                      "Entity": "As Of Date"
                     }
                   },
-                  "Property": "Total Credit Limit"
+                  "Property": "Credit Score (as of)"
                 }
               },
-              "queryRef": "Customer.Total Credit Limit",
-              "nativeQueryRef": "Total Credit Limit"
+              "queryRef": "As Of Date.Credit Score (as of)",
+              "nativeQueryRef": "Credit Score (as of)"
             }
           ]
         }

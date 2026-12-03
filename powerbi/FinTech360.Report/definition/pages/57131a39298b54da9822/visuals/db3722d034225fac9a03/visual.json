@@ -5,7 +5,7 @@
     "x": 20.0,
     "y": 70,
     "z": 0,
-    "width": 238.4,
+    "width": 196.66666666666666,
     "height": 110,
     "tabOrder": 0
   },
@@ -20,14 +20,14 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Customer"
+                      "Entity": "As Of Date"
                     }
                   },
-                  "Property": "Avg Credit Score"
+                  "Property": "Risk Band (as of)"
                 }
               },
-              "queryRef": "Customer.Avg Credit Score",
-              "nativeQueryRef": "Avg Credit Score"
+              "queryRef": "As Of Date.Risk Band (as of)",
+              "nativeQueryRef": "Risk Band (as of)"
             }
           ]
         }

@@ -8,7 +8,7 @@ model Model
 
 annotation __PBI_TimeIntelligenceEnabled = 0
 
-annotation PBI_QueryOrder = ["DataFolder", "Date", "Segment", "Customer", "Customer History", "Limit History", "Loans", "Installments", "Loan Performance", "Collections", "Portfolio Snapshot", "Risk Migration"]
+annotation PBI_QueryOrder = ["DataFolder", "Date", "Segment", "Customer", "Customer History", "Limit History", "Loans", "Installments", "Loan Performance", "Collections", "Portfolio Snapshot", "Risk Band Trend", "Risk Migration", "As Of Date"]
 
 ref table Date
 ref table Segment
@@ -20,7 +20,9 @@ ref table Installments
 ref table 'Loan Performance'
 ref table Collections
 ref table 'Portfolio Snapshot'
+ref table 'Risk Band Trend'
 ref table 'Risk Migration'
+ref table 'As Of Date'
 
 ref role 'Segment Mass'
 ref role 'Segment Affluent'

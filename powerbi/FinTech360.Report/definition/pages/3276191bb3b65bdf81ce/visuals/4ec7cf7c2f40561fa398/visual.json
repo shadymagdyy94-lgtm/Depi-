@@ -3,10 +3,10 @@
   "name": "4ec7cf7c2f40561fa398",
   "position": {
     "x": 20,
-    "y": 10,
+    "y": 0,
     "z": 90000,
     "width": 300,
-    "height": 52,
+    "height": 66,
     "tabOrder": 90000
   },
   "visual": {
@@ -78,6 +78,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Dropdown'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "header": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }

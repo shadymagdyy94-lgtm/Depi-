@@ -1,0 +1,39 @@
+table 'As Of Date'
+	lineageTag: c0f53717-fa2c-53de-a988-0c36dbe33de6
+
+	measure 'As Of' = MAX ( 'As Of Date'[as_of_date] )
+		formatString: yyyy-mm-dd
+		lineageTag: dc1e0db9-722c-5bc1-8965-a540b9637a51
+
+	measure 'Risk Band (as of)' = IF ( HASONEVALUE ( Customer[customer_id] ), VAR d = [As Of] RETURN COALESCE ( CALCULATE ( MAX ( 'Customer History'[risk_band] ), 'Customer History'[valid_from] <= d, 'Customer History'[valid_to] > d ), "n/a" ), "–" )
+		lineageTag: ff7d2330-a415-53f0-9200-d6f4755fc4d3
+
+	measure 'Segment (as of)' = IF ( HASONEVALUE ( Customer[customer_id] ), VAR d = [As Of] RETURN COALESCE ( CALCULATE ( MAX ( 'Customer History'[segment] ), 'Customer History'[valid_from] <= d, 'Customer History'[valid_to] > d ), "n/a" ), "–" )
+		lineageTag: 95ce078e-adb1-5933-97d9-80c2f86fbb21
+
+	measure 'Credit Score (as of)' = IF ( HASONEVALUE ( Customer[customer_id] ), VAR d = [As Of] RETURN CALCULATE ( MAX ( 'Customer History'[credit_score] ), 'Customer History'[valid_from] <= d, 'Customer History'[valid_to] > d ) )
+		formatString: 0
+		lineageTag: ccf40141-0f48-5d5c-9334-62d974699080
+
+	measure 'Credit Limit (as of)' = VAR d = [As Of] RETURN CALCULATE ( SUM ( 'Limit History'[credit_limit_egp] ), 'Limit History'[valid_from] <= d, 'Limit History'[valid_to] > d )
+		formatString: #,0
+		lineageTag: 56f471ac-04e2-5e32-8bdb-9cfa4d4bc22a
+
+	column as_of_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 5db54ed4-7246-593e-84ac-2259efc55050
+		summarizeBy: none
+		sourceColumn: as_of_date
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'As Of Date' = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(DataFolder & "\As Of Date.parquet"))
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

@@ -1,6 +1,10 @@
 table 'Limit History'
 	lineageTag: 45681eca-5260-5f9d-a8be-e6bf0a09c48f
 
+	measure 'Credit Limit (version)' = MAX ( 'Limit History'[credit_limit_egp] )
+		formatString: #,0
+		lineageTag: d80855c3-2947-5fd9-863d-6ef2ad76dd87
+
 	column limit_sk
 		dataType: string
 		isHidden

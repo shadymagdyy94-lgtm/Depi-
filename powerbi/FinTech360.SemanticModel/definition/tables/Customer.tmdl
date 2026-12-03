@@ -190,6 +190,14 @@ table Customer
 
 		annotation SummarizationSetBy = Automatic
 
+	column score_band
+		dataType: string
+		lineageTag: b934785f-d5d3-58d1-8ac3-eefaa859b3e8
+		summarizeBy: none
+		sourceColumn: score_band
+
+		annotation SummarizationSetBy = Automatic
+
 	partition Customer = m
 		mode: import
 		source =

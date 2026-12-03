@@ -1,0 +1,69 @@
+table 'Risk Band Trend'
+	lineageTag: 65e3fba8-b65e-55dd-ad5a-dfb99901ace7
+
+	measure 'Band Customers' = VAR d = CALCULATE ( MAX ( 'Risk Band Trend'[snapshot_date] ) ) RETURN CALCULATE ( SUM ( 'Risk Band Trend'[customers] ), 'Risk Band Trend'[snapshot_date] = d )
+		formatString: #,0
+		lineageTag: 9dc99630-5daf-54db-a802-09754f9197d4
+
+	column snapshot_date_sk
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: dfece619-6311-568e-a952-021062c42789
+		summarizeBy: none
+		sourceColumn: snapshot_date_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column snapshot_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: ee9100d4-7613-5022-952d-da12a26801c1
+		summarizeBy: none
+		sourceColumn: snapshot_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column risk_band
+		dataType: string
+		lineageTag: 3ba5e49d-8fff-5d51-aa80-783bfbf90fb2
+		summarizeBy: none
+		sourceColumn: risk_band
+
+		annotation SummarizationSetBy = Automatic
+
+	column segment
+		dataType: string
+		lineageTag: fdcdd6d5-088a-579b-a5ae-f33df2b1dc2b
+		summarizeBy: none
+		sourceColumn: segment
+
+		annotation SummarizationSetBy = Automatic
+
+	column customers
+		dataType: int64
+		formatString: 0
+		lineageTag: 58354a2d-1a07-584e-9d45-b75b16315fc0
+		summarizeBy: none
+		sourceColumn: customers
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_credit_score
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 7e51e943-6688-5a43-b9b5-029c1c319b2d
+		summarizeBy: none
+		sourceColumn: avg_credit_score
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Risk Band Trend' = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(DataFolder & "\Risk Band Trend.parquet"))
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

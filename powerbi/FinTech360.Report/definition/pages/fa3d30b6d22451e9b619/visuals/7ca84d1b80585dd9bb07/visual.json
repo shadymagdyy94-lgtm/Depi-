@@ -84,7 +84,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Amount due by DPD bucket'"
+                  "Value": "'Collections due by DPD bucket'"
                 }
               }
             },

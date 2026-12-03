@@ -3,10 +3,10 @@
   "name": "33bb5559693a5ca89a46",
   "position": {
     "x": 20,
-    "y": 10,
+    "y": 0,
     "z": 90000,
     "width": 300,
-    "height": 52,
+    "height": 66,
     "tabOrder": 90000
   },
   "visual": {
@@ -48,7 +48,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Customer'"
+                  "Value": "'Customer (pick one; ''n/a'' = not a customer yet on that date)'"
                 }
               }
             },
@@ -78,6 +78,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Dropdown'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "header": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }

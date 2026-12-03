@@ -1,0 +1,9 @@
+EVALUATE CALCULATETABLE(ROW("band", [Risk Band (as of)], "score", [Credit Score (as of)], "segment", [Segment (as of)], "limit", [Credit Limit (as of)]), Customer[customer_id] = "CUST0004242", 'As Of Date'[as_of_date] = DATE(2023, 6, 30))
+----
+EVALUATE CALCULATETABLE(ROW("band", [Risk Band (as of)], "score", [Credit Score (as of)], "segment", [Segment (as of)], "limit", [Credit Limit (as of)]), Customer[customer_id] = "CUST0004242")
+----
+EVALUATE ROW("no customer picked", [Risk Band (as of)])
+----
+EVALUATE SUMMARIZECOLUMNS('Risk Band Trend'[risk_band], "today", [Band Customers])
+----
+EVALUATE SUMMARIZECOLUMNS('Date'[year], "customers", [Band Customers])

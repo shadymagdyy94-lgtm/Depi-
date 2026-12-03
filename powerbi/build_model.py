@@ -33,7 +33,7 @@ RPT = PBI / f"{NAME}.Report"
 NS = uuid.UUID("6f1c3a52-9d1e-4b7a-8a3e-2f0c5d9b7e11")
 
 TABLES = ["Date", "Segment", "Customer", "Customer History", "Limit History", "Loans", "Installments",
-          "Loan Performance", "Collections", "Portfolio Snapshot", "Risk Migration"]
+          "Loan Performance", "Collections", "Portfolio Snapshot", "Risk Band Trend", "Risk Migration", "As Of Date"]
 SEGMENTS = ["Mass", "Affluent", "Premium", "SME Owner"]
 
 # (from table, from column, to table, to column) — "to" is the one side
@@ -43,6 +43,7 @@ RELATIONSHIPS = [
     ("Collections", "segment", "Segment", "segment"),
     ("Risk Migration", "segment", "Segment", "segment"),
     ("Portfolio Snapshot", "segment", "Segment", "segment"),
+    ("Risk Band Trend", "segment", "Segment", "segment"),
     ("Customer History", "customer_id", "Customer", "customer_id"),
     ("Limit History", "customer_id", "Customer", "customer_id"),
     ("Loans", "customer_id", "Customer", "customer_id"),
@@ -53,9 +54,12 @@ RELATIONSHIPS = [
     ("Collections", "week_start_sk", "Date", "date_sk"),
     ("Risk Migration", "migration_date_sk", "Date", "date_sk"),
     ("Portfolio Snapshot", "snapshot_date_sk", "Date", "date_sk"),
-]
+    ("Risk Band Trend", "snapshot_date_sk", "Date", "date_sk"),
+]   # As Of Date has no relationship on purpose: it only feeds the point-in-time measures
 
 PCT, MONEY, COUNT = "0.00%", "#,0", "#,0"
+PIT = ("IF ( HASONEVALUE ( Customer[customer_id] ), VAR d = [As Of] RETURN COALESCE ( CALCULATE ( MAX ( '{table}'[{col}] ), "
+       "'{table}'[valid_from] <= d, '{table}'[valid_to] > d ), \"n/a\" ), \"–\" )")
 # table -> [(measure, DAX, format)] — architecture doc §13 definitions; Gold reconciles the same numbers
 MEASURES = {
     "Customer": [
@@ -94,6 +98,24 @@ MEASURES = {
         ("Arrears 90+", "CALCULATE ( [Arrears], 'Portfolio Snapshot'[bucket_order] >= 4 )", MONEY),
         ("Arrears 90+ %", "DIVIDE ( [Arrears 90+], [Arrears] )", PCT),
     ],
+    "Risk Band Trend": [
+        ("Band Customers", "VAR d = CALCULATE ( MAX ( 'Risk Band Trend'[snapshot_date] ) ) RETURN "
+                           "CALCULATE ( SUM ( 'Risk Band Trend'[customers] ), 'Risk Band Trend'[snapshot_date] = d )", COUNT),
+    ],
+    # Customer 360 point in time (doc §14): the SCD2 version valid on the date chosen in the As Of slicer
+    "As Of Date": [
+        ("As Of", "MAX ( 'As Of Date'[as_of_date] )", "yyyy-mm-dd"),
+        ("Risk Band (as of)", PIT.format(col="risk_band", table="Customer History"), None),
+        ("Segment (as of)", PIT.format(col="segment", table="Customer History"), None),
+        ("Credit Score (as of)", "IF ( HASONEVALUE ( Customer[customer_id] ), VAR d = [As Of] RETURN CALCULATE ( "
+                                 "MAX ( 'Customer History'[credit_score] ), 'Customer History'[valid_from] <= d, "
+                                 "'Customer History'[valid_to] > d ) )", "0"),
+        ("Credit Limit (as of)", "VAR d = [As Of] RETURN CALCULATE ( SUM ( 'Limit History'[credit_limit_egp] ), "
+                                 "'Limit History'[valid_from] <= d, 'Limit History'[valid_to] > d )", MONEY),
+    ],
+    # one customer's history lines on the Customer 360 page (a version's value on its valid_from date)
+    "Customer History": [("Credit Score (version)", "MAX ( 'Customer History'[credit_score] )", "0")],
+    "Limit History": [("Credit Limit (version)", "MAX ( 'Limit History'[credit_limit_egp] )", MONEY)],
     "Installments": [
         ("Installments Overdue Amount",
          "SUMX ( FILTER ( Installments, Installments[status] IN { \"Overdue\", \"Partially Paid\" } ), "
@@ -159,7 +181,8 @@ def table_tmdl(table):
         out.append("\tdataCategory: Time")
     out.append("")
     for name, dax, fmt in MEASURES.get(table, []):
-        out += [f"\tmeasure {q(name)} = {dax}", f"\t\tformatString: {fmt}", f"\t\tlineageTag: {guid(table, 'measure', name)}", ""]
+        out += [f"\tmeasure {q(name)} = {dax}"] + ([f"\t\tformatString: {fmt}"] if fmt else []) + [
+            f"\t\tlineageTag: {guid(table, 'measure', name)}", ""]
     for col, duck in columns(table):
         out += column_tmdl(table, col, duck)
     out += [f"\tpartition {q(table)} = m", "\t\tmode: import", "\t\tsource =",

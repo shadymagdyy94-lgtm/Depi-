@@ -73,6 +73,8 @@ def test_measures_equal_gold(con):
         "migrations": wh.execute("select count(*) from gold.mart_risk_migration").fetchone()[0],
         "arrears_last": wh.execute("select sum(arrears_amount) from gold.mart_portfolio_snapshot where snapshot_date = "
                                    "(select max(snapshot_date) from gold.mart_portfolio_snapshot)").fetchone()[0],
+        # risk band trend on its last date = today's customers
+        "band_last": wh.execute("select count(*) from gold.mart_customer360").fetchone()[0],
     }
     wh.close()
     pbi = {
@@ -85,6 +87,8 @@ def test_measures_equal_gold(con):
         # the Arrears measure takes the last snapshot date, never the sum of month ends
         "arrears_last": con.execute('select sum(arrears_amount) from "Portfolio Snapshot" where snapshot_date = '
                                     '(select max(snapshot_date) from "Portfolio Snapshot")').fetchone()[0],
+        "band_last": con.execute('select sum(customers) from "Risk Band Trend" where snapshot_date = '
+                                 '(select max(snapshot_date) from "Risk Band Trend")').fetchone()[0],
     }
     for k in gold:
         assert float(pbi[k]) == pytest.approx(float(gold[k]), rel=1e-9), k
@@ -168,7 +172,9 @@ def test_report_pages_and_fields():
         assert ref in cols | measures, ref
     for v in (bm.RPT / "definition").rglob("visual.json"):
         pos = json.loads(v.read_text(encoding="utf-8"))["position"]
-        assert pos["x"] >= 0 and pos["y"] >= 0 and pos["x"] + pos["width"] <= br.W and pos["y"] + pos["height"] <= br.H, v
+        page = json.loads((v.parents[2] / "page.json").read_text(encoding="utf-8"))
+        assert pos["x"] >= 0 and pos["y"] >= 0 and pos["x"] + pos["width"] <= page["width"], v
+        assert pos["y"] + pos["height"] <= page["height"], v
 
 
 def test_no_pii_columns_exported():

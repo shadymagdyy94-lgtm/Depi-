@@ -1,0 +1,110 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "ffb7429845d355429191",
+  "position": {
+    "x": 650,
+    "y": 720,
+    "z": 15000,
+    "width": 610,
+    "height": 260,
+    "tabOrder": 15000
+  },
+  "visual": {
+    "visualType": "lineChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Limit History"
+                    }
+                  },
+                  "Property": "valid_from"
+                }
+              },
+              "queryRef": "Limit History.valid_from",
+              "nativeQueryRef": "valid_from"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Limit History"
+                    }
+                  },
+                  "Property": "Credit Limit (version)"
+                }
+              },
+              "queryRef": "Limit History.Credit Limit (version)",
+              "nativeQueryRef": "Credit Limit (version)"
+            }
+          ]
+        },
+        "Series": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Limit History"
+                    }
+                  },
+                  "Property": "limit_type"
+                }
+              },
+              "queryRef": "Limit History.limit_type",
+              "nativeQueryRef": "limit_type"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Credit limit over time by type'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

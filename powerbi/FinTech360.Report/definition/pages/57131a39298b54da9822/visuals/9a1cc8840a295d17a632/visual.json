@@ -2,10 +2,10 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
   "name": "9a1cc8840a295d17a632",
   "position": {
-    "x": 1021.6,
+    "x": 854.6666666666666,
     "y": 70,
     "z": 4000,
-    "width": 238.4,
+    "width": 196.66666666666666,
     "height": 110,
     "tabOrder": 4000
   },
@@ -23,11 +23,11 @@
                       "Entity": "Customer"
                     }
                   },
-                  "Property": "Avg Utilization %"
+                  "Property": "Total Portfolio"
                 }
               },
-              "queryRef": "Customer.Avg Utilization %",
-              "nativeQueryRef": "Avg Utilization %"
+              "queryRef": "Customer.Total Portfolio",
+              "nativeQueryRef": "Total Portfolio"
             }
           ]
         }

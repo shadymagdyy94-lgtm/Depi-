@@ -26,7 +26,15 @@ TABLES = {
     "Customer": "select customer_id, full_name, segment, city, current_risk_band, current_credit_score, "
                 "current_version_since, current_credit_limit, total_loans_count, open_loans_count::bigint as open_loans_count, total_exposure, "
                 "total_overdue_amount, max_dpd_open, limit_utilization_pct, has_defaulted_loan, lifetime_disbursed, "
-                "risk_changes_count, last_risk_change_date from gold.mart_customer360",
+                "risk_changes_count, last_risk_change_date, "
+                # score distribution (doc §14): 50-point bands, e.g. '650-699'
+                "cast(floor(current_credit_score / 50) * 50 as int)::varchar || '-' || "
+                "cast(floor(current_credit_score / 50) * 50 + 49 as int)::varchar as score_band "
+                "from gold.mart_customer360",
+    # Customer 360 point-in-time (doc §14 "PIT slicer"): a date list with no relationship; the as-of measures read the
+    # SCD2 version valid on the chosen date
+    "As Of Date": "select full_date as as_of_date from silver.dim_date "
+                  "where full_date between date '2021-01-01' and (select max(extract_date) from silver.fct_installments)",
     "Customer History": "select customer_sk, customer_id, risk_band, credit_score, segment, city, valid_from, valid_to, "
                         "is_current, version_no from silver.dim_customer_history",
     "Limit History": "select limit_sk, customer_id, limit_type, credit_limit_egp, change_reason, valid_from, valid_to, "
@@ -47,6 +55,8 @@ TABLES = {
     "Portfolio Snapshot": "select snapshot_date_sk::bigint as snapshot_date_sk, snapshot_date, segment, product_type, bucket, "
                           "bucket_order, installments_in_arrears, loans_in_arrears, arrears_amount "
                           "from gold.mart_portfolio_snapshot",
+    "Risk Band Trend": "select snapshot_date_sk::bigint as snapshot_date_sk, snapshot_date, risk_band, segment, customers, "
+                       "avg_credit_score from gold.mart_risk_band_trend",
     "Risk Migration":"select migration_id, customer_id, from_risk, to_risk, transition, from_credit_score, to_credit_score, "
                       "segment, migration_date, migration_date_sk, direction, steps, is_direct_jump "
                       "from gold.mart_risk_migration",
