@@ -1,5 +1,6 @@
 """
-Builds docs/FinTech Customer 360 Lakehouse Platform — Architecture Document v1.3.html (+ .md, PDF via Edge).
+Builds docs/FinTech Customer 360 Lakehouse Platform — Architecture Document v1.4.html (+ .md, PDF via Edge).
+v1.4 = v1.3 + the Power BI semantic model and the four dashboards (phase 9), verified in Power BI Desktop.
 v1.3 = v1.2 + Gold marts built (phase 7), limits linked to loans, the DAG run end to end in local Docker (phase 8).
 v1.2 = v1.1 + the audit of 2026-11-29 (fixes, regenerated data, real numbers, dashboard prototype).
 v1.1 = v1.0 corrected after the technical review (2026-11-29): Dedicated SQL Pool, dbt snapshots as the only SCD2,
@@ -7,6 +8,7 @@ DAG order, Import-mode Power BI, consistent tracked columns / freshness / naming
 
   .venv\\Scripts\\python docs\\build\\build_doc.py
 """
+import base64
 import re
 import subprocess
 import sys
@@ -18,8 +20,8 @@ import figures  # noqa: E402
 
 DOCS = HERE.parent
 V10 = DOCS / "FinTech Customer 360 Lakehouse Platform — Architecture Document.html"
-OUT = DOCS / "FinTech Customer 360 Lakehouse Platform — Architecture Document v1.3.html"
-PDF = DOCS / "DEPI FinTech Project - Architecture Document v1.3.pdf"
+OUT = DOCS / "FinTech Customer 360 Lakehouse Platform — Architecture Document v1.4.html"
+PDF = DOCS / "DEPI FinTech Project - Architecture Document v1.4.pdf"
 PROGRAM = "DEPI — Data Engineering Track"
 CLASS = "Academic — DEPI internal use"
 
@@ -28,6 +30,13 @@ F = [f() for f in figures.ALL]
 
 def fig(i, caption):
     return f'<div class="diagram-wrap">{F[i - 1]}<div class="diagram-caption">Figure {i} — {caption}</div></div>'
+
+
+def shot(name, caption):
+    """A Power BI page as it renders in Power BI Desktop (docs/build/img, embedded so the HTML stays one file)."""
+    b64 = base64.b64encode((HERE / "img" / f"powerbi_{name}.png").read_bytes()).decode()
+    return (f'<div class="diagram-wrap"><img src="data:image/png;base64,{b64}" alt="{caption}" '
+            f'style="width:100%;border:1px solid #d0d7de;border-radius:6px"><div class="diagram-caption">{caption}</div></div>')
 
 
 def table(head, rows, cls=""):
@@ -61,7 +70,7 @@ cover = f"""
   <p class="subtitle">Architecture Design Document — C4 Model &amp; Technical Specification</p>
   <div class="cover-divider"></div>
   <div class="cover-meta">
-    <div class="cover-meta-item"><label>Document Version</label><p>v1.3 — Gold built, Airflow run locally (3 Dec 2026)</p></div>
+    <div class="cover-meta-item"><label>Document Version</label><p>v1.4 — Power BI model and dashboards built (3 Dec 2026)</p></div>
     <div class="cover-meta-item"><label>Date</label><p>November 2026</p></div>
     <div class="cover-meta-item"><label>Classification</label><p>{CLASS}</p></div>
     <div class="cover-meta-item"><label>Program</label><p>{PROGRAM}</p></div>
@@ -86,7 +95,12 @@ TOC = ["Executive Summary", "Business Requirements & KPIs", "C4 Level 1 — Syst
 toc = ('<section><div class="section-header"><div class="section-num">Index</div><h2>Table of Contents</h2></div><div class="toc-grid">'
        + "".join(f'<div class="toc-item"><div class="toc-num">{i:02d}</div><span class="toc-title">{t.replace("&", "&amp;")}</span></div>'
                  for i, t in enumerate(TOC, 1)) + "</div>"
-       + '<div class="alert alert-info" style="margin-top:24px;"><div class="alert-icon">🚀</div><div class="alert-text"><strong>What changed in v1.3 (3 Dec 2026):</strong> '
+       + '<div class="alert alert-info" style="margin-top:24px;"><div class="alert-icon">📊</div><div class="alert-text"><strong>What changed in v1.4 (3 Dec 2026):</strong> '
+         'the Power BI semantic model and the four dashboards (§13, §14) are built as a Power BI project (PBIP, generated as text and '
+         'tested): 10 tables, 13 single-direction relationships, 22 DAX measures, row-level security by segment. Opened and refreshed in '
+         'Power BI Desktop, every measure equals the Gold number computed in DuckDB, RLS limits each role to its segment, and the four '
+         'pages are shown in §14 as they render.</div></div>'
+       + '<div class="alert alert-info" style="margin-top:12px;"><div class="alert-icon">🚀</div><div class="alert-text"><strong>What changed in v1.3 (3 Dec 2026):</strong> '
          'the four Gold marts (§13) are built and reconciled to Silver (100,000 customers, NPL ratio 1.51%, recovery rate 11.17%, '
          '150,148 risk migrations); credit limits are linked to loans (the line covers the open loans, 202,566 limit events, utilization '
          'never above 100%, so limit_utilization_pct is DECIMAL(9,2)); the whole DAG (§10) runs end to end on this PC in Docker '
@@ -100,9 +114,9 @@ toc = ('<section><div class="section-header"><div class="section-num">Index</div
          'roles, row-level security, password recovery) runs on Silver. Numbers in this document are the real results of the current data.</div></div>'
        + '<div class="alert alert-warn" style="margin-top:12px;"><div class="alert-icon">🚧</div><div class="alert-text"><strong>Build status:</strong> '
          'Bronze, staging, SCD2, Silver and the <strong>Gold marts (§13)</strong> are built and tested locally (DuckDB stand-in for Synapse), and the '
-         '<strong>Airflow DAG (§10) runs end to end locally in Docker</strong>. <strong>Power BI (§14) is phase 9</strong>; the departmental dashboard '
-         'prototype (§14.1) reads Silver meanwhile. Nothing has run on Azure yet: the Synapse DDL, dbt-synapse and the Azure mode of the DAG are '
-         'written and tested offline only.</div></div>'
+         '<strong>Airflow DAG (§10) runs end to end locally in Docker</strong>. The <strong>Power BI model and dashboards (§13, §14)</strong> are built '
+         'and verified in Power BI Desktop on Parquet exported from Gold. Nothing has run on Azure yet: the Synapse DDL, dbt-synapse, the Azure mode '
+         'of the DAG and the publish / refresh in the Power BI service are written and tested offline only.</div></div>'
        + '<div class="alert alert-warn" style="margin-top:12px;"><div class="alert-icon">📝</div><div class="alert-text"><strong>What changed in v1.1:</strong> '
          'Silver and Gold moved to a Synapse <strong>Dedicated</strong> SQL Pool (the serverless pool cannot hold tables or run MERGE); '
          'SCD2 is implemented <strong>only</strong> with dbt snapshots (the hand-written MERGE was removed); the DAG now runs staging before the snapshot; '
@@ -381,7 +395,7 @@ s12 = section(12, "Data Quality Framework", "Checks at every layer — and what 
         ["nothing valid points at a quarantined row", "Referential", "stg_loans / installments / collections", "Block pipeline", badge("Critical")],
     ]), brk=True)
 
-s13 = section(13, "Data Marts &amp; Semantic Model", "The Gold layer (built, phase 7) and the Power BI model (phase 9 — not built yet).", """
+s13 = section(13, "Data Marts &amp; Semantic Model", "The Gold layer (phase 7) and the Power BI semantic model (phase 9) — both built and verified.", """
   <h3>13.1 — mart_customer360 (primary deliverable)</h3>""" + table(["Column", "Type", "Definition"], [
         ["<code>customer_id</code>", "VARCHAR", "Natural key (one row per customer)"],
         ["<code>full_name</code>", "NVARCHAR", "Current name (masked for non-authorised roles)"],
@@ -404,23 +418,25 @@ s13 = section(13, "Data Marts &amp; Semantic Model", "The Gold layer (built, pha
       <li><strong>Recovery rate</strong> = SUM(recovered_amount) ÷ SUM(amount_due) in fct_collections (the only name used for this measure).</li>
       <li><strong>Risk band</strong>: delivered by the source system (rule: LOW ≥ 680, MEDIUM 580–679, HIGH &lt; 580); a dbt warning test checks the band matches the score.</li></ul></div>
     <div class="card"><h4>🧩 Semantic model (Power BI, Import)</h4><ul style="padding-left:18px">
-      <li>Tables: the four marts + dim_date (marked as date table) + a current-customer dimension</li>
-      <li>Relationships: single-direction, one-to-many from dimensions to marts on surrogate keys / date_sk</li>
-      <li>Measures (DAX): Total Customers, Total Portfolio, Total Overdue, Overdue %, Recovery Rate, Default Rate, NPL Ratio, Avg Utilization %, Migrations (worsened / improved)</li>
-      <li>Row-level security by customer segment; refreshed by the DAG (no DirectQuery)</li></ul></div></div>
+      <li><strong>Built (phase 9)</strong>: <code>powerbi/FinTech360.pbip</code>, generated as text (TMDL model + PBIR report) by <code>powerbi/build_model.py</code> / <code>build_report.py</code></li>
+      <li>Tables (10): Date (marked as date table), Segment, Customer (mart_customer360), the three other marts, and Customer History, Limit History, Loans, Installments from Silver for the Customer 360 page</li>
+      <li>Relationships (13): single-direction one-to-many — Segment → Customer and the segment marts; Customer → histories, Loans, Installments; Date → every fact. Installments relate to Customer, not Loans, so Date never has two filter paths</li>
+      <li>Measures (22 DAX): Total Customers, Total Portfolio, Total Overdue, Overdue %, Recovery Rate, Default Rate, NPL Ratio, On-time Rate, Avg Utilization %, Migrations worsened / improved, …</li>
+      <li>Row-level security: one role per segment (Mass, Affluent, Premium, SME Owner); Import mode, no DirectQuery</li>
+      <li>Verified in Power BI Desktop: every measure = the Gold number in DuckDB; role "Segment Mass" sees only its 61,851 customers</li></ul></div></div>
   <h3>13.2 — Risk migration design</h3>""" + fig(10, "Risk migration: all six transitions are supported; the data has five (LOW→HIGH: 0 rows)"), brk=True)
 
-s14 = section(14, "Reporting Layer — Power BI", "Four Power BI dashboards (phase 9) and the dashboard prototype that runs today.", """
-  <div class="card-grid card-grid-2">
-    <div class="card"><h4>Dashboard 1: Executive Summary</h4><p>Total Customers · Total Portfolio · Total Overdue · Recovery Rate · Default Rate</p></div>
-    <div class="card"><h4>Dashboard 2: Customer 360</h4><p>Profile · Risk History · Limit History · Loan &amp; Installment History (single customer, PIT slicer)</p></div>
-    <div class="card"><h4>Dashboard 3: Collections Analytics</h4><p>Bucket Distribution · DPD Analysis · Recovery Rate by bucket · Overdue Trend</p></div>
-    <div class="card"><h4>Dashboard 4: Risk Analytics</h4><p>Risk Migration (worsened/improved) · Score Distribution · Default Analysis (by cohort, product, segment) · Risk Band Trend</p></div>
-  </div>
-  <div class="alert alert-info"><div class="alert-icon">🔄</div><div class="alert-text"><strong>Mode:</strong> Import. The DAG's last data task
-  calls the Power BI REST API to refresh the dataset after Gold passes its tests, so the dashboards always show a fully tested load.</div></div>
+s14 = section(14, "Reporting Layer — Power BI", "The four Power BI dashboards (phase 9, built) and the departmental dashboard prototype.", """
+""" + shot("executive", "Dashboard 1 — Executive Summary: KPI cards, portfolio by segment, customers by risk band, disbursement by cohort year, overdue % by segment")
+  + shot("customer360", "Dashboard 2 — Customer 360: pick one customer in the slicer; risk history (SCD2 versions), limit history, loans and installments (all customers when nothing is selected)")
+  + shot("collections", "Dashboard 3 — Collections Analytics: recovery rate and amount due by DPD bucket, recovered by week, overdue installments by due year")
+  + shot("risk", "Dashboard 4 — Risk Analytics: migrations by transition, worsened vs improved by year, default rate by product, default rate and NPL ratio by segment") + """
+  <div class="alert alert-info"><div class="alert-icon">🔄</div><div class="alert-text"><strong>Mode:</strong> Import. On Azure the DAG's last data task
+  calls the Power BI REST API to refresh the dataset after Gold passes its tests, so the dashboards always show a fully tested load. Locally
+  (phase 8/9) the same task re-exports the model's Parquet files from the tested Gold, and Refresh in Power BI Desktop loads them.
+  The "overdue trend" uses overdue installments by due year until a daily portfolio snapshot exists (BR-04/05).</div></div>
   <h3>14.1 — Departmental dashboard prototype (built)</h3>""" + table(["Aspect", "Implementation"], [
-        ["Tool", "Streamlit on the Silver layer (local, 127.0.0.1) — the same measures as the semantic model, reviewed now, moved to Power BI later"],
+        ["Tool", "Streamlit on the Silver layer (local, 127.0.0.1) — the same measures as the semantic model; kept for departments (Arabic, own accounts) beside the Power BI dashboards"],
         ["Pages", "Executive · Customer 360 · Lending · Collections · Risk · Retail & payments · Data quality · Users & permissions"],
         ["Access", "One file (access.yaml): departments, roles → pages, segments, governorates, names full / masked / none, export, admin"],
         ["Row-level security", "Applied in SQL on the server; a customer-level query without the user scope is refused"],
@@ -524,7 +540,7 @@ PRINT_CSS = """
 def build():
     v10 = V10.read_text(encoding="utf-8")
     head = v10[: v10.index("</style>")]
-    head = re.sub(r"<title>.*?</title>", "<title>FinTech Customer 360 Lakehouse Platform — Architecture Document v1.3</title>", head)
+    head = re.sub(r"<title>.*?</title>", "<title>FinTech Customer 360 Lakehouse Platform — Architecture Document v1.4</title>", head)
     head = re.sub(r"/\* ── PRINT ── \*/.*?\n  \}\n", "/* ── PRINT: see v1.1 rules at the end ── */\n", head, flags=re.S)
     body = "".join([s01, s02, s03, s04, s05, s06, s07, s08, s09, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19])
     html = (head + PRINT_CSS + "</style>\n</head>\n<body>\n" + cover + '\n<div class="container">\n' + toc + body + footer +

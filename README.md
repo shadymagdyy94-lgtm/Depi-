@@ -47,7 +47,7 @@ python -m venv .venv
 2. **Data Generation — done** (this folder)
 3. **Warehouse setup — done (local) / ready (Azure)**: `data/sql/synapse_bronze.sql` (Synapse **Dedicated** SQL Pool: PolyBase external tables over ADLS + schemas bronze/silver/gold),
    local stand-in `warehouse/fintech.duckdb`. (`snowflake_bronze_ddl.sql` kept as the Snowflake alternative.)
-4. **Bronze layer — done** (see below) · 5. **dbt snapshots (SCD2) — done** · 6. **Silver — done** (see below) · 7. **Gold marts — done** (see below) · 8. **Airflow — done locally** (see below) · 9. **Power BI — model + report generated** (see below) · 10. Tests · 11. Docs
+4. **Bronze layer — done** (see below) · 5. **dbt snapshots (SCD2) — done** · 6. **Silver — done** (see below) · 7. **Gold marts — done** (see below) · 8. **Airflow — done locally** (see below) · 9. **Power BI — built, verified in Desktop** (see below; doc v1.4 §13-14 shows the pages) · 10. Tests · 11. Docs
 
 ## Bronze layer (phase 4)
 ```
