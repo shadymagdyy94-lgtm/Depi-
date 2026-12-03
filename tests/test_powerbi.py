@@ -141,7 +141,12 @@ def test_report_file_matches_microsoft_schema(path):
     from jsonschema import Draft7Validator
     doc = json.loads(path.read_text(encoding="utf-8"))
     reg = _registry()
-    schema = reg.contents(doc["$schema"])
+    try:
+        schema = reg.contents(doc["$schema"])
+    except Exception:
+        # Power BI Desktop auto-saves the PBIP on open and moves files to its newer, unpublished schema versions
+        pytest.fail(f"{doc['$schema']} is not a generated version: the file was saved by Power BI Desktop. "
+                    "The generator is the source: run powerbi\\BUILD_POWERBI.bat (or build_model.py + build_report.py)")
     errors = sorted(Draft7Validator(schema, registry=reg).iter_errors(doc), key=lambda e: list(e.path))
     assert not errors, "; ".join(f"{list(e.path)}: {e.message[:200]}" for e in errors[:5])
 

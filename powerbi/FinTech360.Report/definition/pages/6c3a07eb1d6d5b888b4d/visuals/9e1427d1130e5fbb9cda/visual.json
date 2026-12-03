@@ -41,14 +41,7 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "text": {
-              "expr": {
-                "Literal": {
-                  "Value": "'NPL Ratio'"
+                  "Value": "false"
                 }
               }
             }

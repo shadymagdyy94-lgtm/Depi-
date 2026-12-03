@@ -1,0 +1,1 @@
+EVALUATE ROW("Date", COUNTROWS('Date'), "Segment", COUNTROWS(Segment), "Customer", COUNTROWS(Customer), "CustHist", COUNTROWS('Customer History'), "LimitHist", COUNTROWS('Limit History'), "Loans", COUNTROWS(Loans), "Installments", COUNTROWS(Installments), "LoanPerf", COUNTROWS('Loan Performance'), "Collections", COUNTROWS(Collections), "RiskMig", COUNTROWS('Risk Migration'))

@@ -34,7 +34,8 @@ setup_new_pc.log
 
 # Power BI: exported data (python powerbi/export_gold.py) and Desktop's local files of the PBIP
 powerbi/data/
-powerbi/**/.pbi/localSettings.json
-powerbi/**/.pbi/cache.abf
+powerbi/**/.pbi/
+powerbi/**/.platform
+powerbi/**/diagramLayout.json
 powerbi/tools/*/bin/
 powerbi/tools/*/obj/

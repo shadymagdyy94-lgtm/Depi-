@@ -53,8 +53,13 @@ def visual(page, i, vtype, x, y, w, h, title, roles, sort=None):
             expr, qref, name = field(r)
             proj.append({"field": expr, "queryRef": qref, "nativeQueryRef": name})
         query[role] = {"projections": proj}
+    # a card already prints the measure name under the value: its title would repeat it
+    title_props = {"show": lit("false")} if vtype == "card" else {
+        "show": lit("true"), "text": lit("'" + title.replace("'", "''") + "'"), "fontSize": lit("12D"), "bold": lit("true")}
     v = {"visualType": vtype, "query": {"queryState": query}, "drillFilterOtherVisuals": True,
-         "visualContainerObjects": {"title": [{"properties": {"show": lit("true"), "text": lit("'" + title.replace("'", "''") + "'")}}]}}
+         "visualContainerObjects": {"title": [{"properties": title_props}]}}
+    if vtype == "slicer":   # 52 px high: a drop-down, not a list (a list of 100,000 customers would show nothing)
+        v["objects"] = {"data": [{"properties": {"mode": lit("'Dropdown'")}}]}
     if sort:
         expr, _, _ = field(sort[0])
         v["query"]["sortDefinition"] = {"sort": [{"field": expr, "direction": sort[1]}], "isDefaultSort": False}

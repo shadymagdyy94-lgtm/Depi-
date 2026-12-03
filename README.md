@@ -213,7 +213,9 @@ airflow\RUN_AIRFLOW.bat stop                stop it
 powerbi\BUILD_POWERBI.bat        export Gold -> powerbi\data\*.parquet, write the PBIP, open it in Power BI Desktop
 ```
 * `FinTech360.pbip` = Power BI project as text: `FinTech360.SemanticModel` (TMDL) + `FinTech360.Report` (PBIR). Both are
-  generated — edit `build_model.py` / `build_report.py`, not the files.
+  generated — edit `build_model.py` / `build_report.py`, not the files. Power BI Desktop auto-saves the project when it
+  opens it (newer schema versions, compatibility 1606, its own .pbi / .platform / diagramLayout files, ignored by git):
+  BUILD_POWERBI.bat regenerates the generated version; the tests say so if they find a Desktop-saved file.
 * Import mode: every table reads its Parquet file through the `DataFolder` parameter (this PC's `powerbi\data`). The DAG's
   `refresh_powerbi` task re-exports them locally after Gold passed its tests; on Azure it refreshes the Power BI service.
 * Model (doc §13): Date (date table), Segment, Customer (mart_customer360), Customer History, Limit History, Loans,
@@ -227,3 +229,9 @@ powerbi\BUILD_POWERBI.bat        export Gold -> powerbi\data\*.parquet, write th
   file validates against Microsoft's PBIR JSON schemas (vendored in `powerbi/schemas`, MIT); the TMDL parses with
   Microsoft's TOM library (`powerbi/tools/tmdl_check`, needs the .NET SDK, skipped otherwise).
 * "Overdue trend" (BR-04/05) uses overdue installments by due year until a daily portfolio snapshot exists.
+* Verified in Power BI Desktop 2026-12-03 (its own engine, `powerbi/tools/dax_check`): the project opens without errors,
+  Refresh loads all 10 tables with the exported row counts, every one of the 22 measures equals the same number computed
+  in DuckDB (100,000 customers · portfolio 21.14 bn · Overdue 1.17% · Recovery 11.17% · Default 6.07% · NPL 1.51% ·
+  150,148 migrations = 66,394 worsened + 83,754 improved), no blank (orphan) members, RLS "Segment Mass" sees only its
+  61,851 customers, one customer (CUST0004242) shows the same history / limits / loans / installments as Silver, and
+  all 4 pages render.

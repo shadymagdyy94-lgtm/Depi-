@@ -1,0 +1,11 @@
+EVALUATE ROW("TotalCustomers", [Total Customers], "Portfolio", [Total Portfolio], "Overdue", [Total Overdue], "OverduePct", [Overdue %], "CreditLimit", [Total Credit Limit], "AvgUtil", [Avg Utilization %], "CustDefault", [Customers with Default], "AvgScore", [Avg Credit Score])
+----
+EVALUATE ROW("LoansDisbursed", [Loans Disbursed], "Disbursed", [Disbursed Amount], "DefaultRate", [Default Rate], "NPL", [NPL Ratio], "OnTime", [On-time Rate])
+----
+EVALUATE ROW("Due", [Collections Due], "Recovered", [Recovered], "Recovery", [Recovery Rate], "Actions", [Collection Actions], "Mig", [Migrations], "Worse", [Migrations Worsened], "Better", [Migrations Improved], "Net", [Net Migration], "InstOverdue", [Installments Overdue Amount])
+----
+EVALUATE SUMMARIZECOLUMNS(Segment[segment], "Cust", [Total Customers], "Portfolio", [Total Portfolio], "Default", [Default Rate], "Recovery", [Recovery Rate], "Mig", [Migrations])
+----
+EVALUATE ROW("blank_cust_in_loans", CALCULATE(COUNTROWS(Loans), ISBLANK(Customer[customer_id])), "blank_date_in_inst", CALCULATE(COUNTROWS(Installments), ISBLANK('Date'[date_sk])), "blank_seg", CALCULATE(COUNTROWS('Risk Migration'), ISBLANK(Segment[segment])))
+----
+EVALUATE TOPN(3, SUMMARIZECOLUMNS(Collections[bucket], "Recovery", [Recovery Rate]))

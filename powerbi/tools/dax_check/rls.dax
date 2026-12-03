@@ -1,0 +1,1 @@
+EVALUATE ROW("Cust", [Total Customers], "Loans", COUNTROWS(Loans), "Inst", COUNTROWS(Installments), "Hist", COUNTROWS('Customer History'), "Mig", [Migrations], "Coll", COUNTROWS(Collections), "LoanPerf", COUNTROWS('Loan Performance'), "Segs", COUNTROWS(Segment))
