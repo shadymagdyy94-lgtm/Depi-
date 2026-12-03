@@ -1,0 +1,96 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "7ca84d1b80585dd9bb07",
+  "position": {
+    "x": 650,
+    "y": 195,
+    "z": 11000,
+    "width": 610,
+    "height": 250,
+    "tabOrder": 11000
+  },
+  "visual": {
+    "visualType": "clusteredColumnChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Collections"
+                    }
+                  },
+                  "Property": "bucket"
+                }
+              },
+              "queryRef": "Collections.bucket",
+              "nativeQueryRef": "bucket"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Collections"
+                    }
+                  },
+                  "Property": "Collections Due"
+                }
+              },
+              "queryRef": "Collections.Collections Due",
+              "nativeQueryRef": "Collections Due"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Collections"
+                  }
+                },
+                "Property": "bucket"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ],
+        "isDefaultSort": false
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Amount due by DPD bucket'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

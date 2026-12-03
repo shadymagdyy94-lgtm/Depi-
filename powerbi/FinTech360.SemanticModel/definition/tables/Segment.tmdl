@@ -1,0 +1,20 @@
+table Segment
+	lineageTag: b2478129-e50c-571d-b1e6-0cf40cfbb538
+
+	column segment
+		dataType: string
+		lineageTag: 908a49db-2e61-5f44-ba24-fe5a5c0f866e
+		summarizeBy: none
+		sourceColumn: segment
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Segment = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(DataFolder & "\Segment.parquet"))
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

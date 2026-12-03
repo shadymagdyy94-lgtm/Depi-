@@ -1,0 +1,27 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["DataFolder", "Date", "Segment", "Customer", "Customer History", "Limit History", "Loans", "Installments", "Loan Performance", "Collections", "Risk Migration"]
+
+ref table Date
+ref table Segment
+ref table Customer
+ref table 'Customer History'
+ref table 'Limit History'
+ref table Loans
+ref table Installments
+ref table 'Loan Performance'
+ref table Collections
+ref table 'Risk Migration'
+
+ref role 'Segment Mass'
+ref role 'Segment Affluent'
+ref role 'Segment Premium'
+ref role 'Segment SME Owner'

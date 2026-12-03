@@ -129,3 +129,11 @@ def test_local_mode_same_tasks_duckdb_and_no_azure(monkeypatch):
         assert "DBT_TARGET=local" in TASKS[t].kw["bash_command"], t
     assert "upload_adls" not in TASKS["ingest_bronze"].kw["bash_command"]
     assert "az synapse" not in TASKS["resume_sql_pool"].kw["bash_command"] + TASKS["pause_sql_pool"].kw["bash_command"]
+    # phase 9: locally the Power BI model reads Parquet exported from the tested Gold
+    assert "powerbi/export_gold.py" in TASKS["refresh_powerbi"].kw["bash_command"]
+
+
+def test_azure_mode_refreshes_power_bi_service(monkeypatch):
+    monkeypatch.delenv("FINTECH_ENV", raising=False)
+    load()
+    assert "refresh_powerbi.py" in TASKS["refresh_powerbi"].kw["bash_command"]

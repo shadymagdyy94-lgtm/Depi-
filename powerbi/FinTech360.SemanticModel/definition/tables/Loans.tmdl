@@ -1,0 +1,152 @@
+table Loans
+	lineageTag: 9e2a6f0f-1f84-5c57-933a-c423e74abc15
+
+	column loan_id
+		dataType: string
+		lineageTag: 95e470b6-f6e3-54a2-bab9-164a7bc4d6c3
+		summarizeBy: none
+		sourceColumn: loan_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_id
+		dataType: string
+		lineageTag: 94015a42-1f4d-51e0-b9a1-c919aa76ef56
+		summarizeBy: none
+		sourceColumn: customer_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column disbursement_date_sk
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 37d02100-6b42-52f2-85f0-405c5ac368ea
+		summarizeBy: none
+		sourceColumn: disbursement_date_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_type
+		dataType: string
+		lineageTag: 04cd7c9a-77d6-5f44-8816-312b28892a78
+		summarizeBy: none
+		sourceColumn: product_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column loan_amount_egp
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: cd75f4f8-bb8e-5705-8d86-a3b357699742
+		summarizeBy: sum
+		sourceColumn: loan_amount_egp
+
+		annotation SummarizationSetBy = Automatic
+
+	column interest_rate
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 0871e2cc-5730-56e7-b8f1-d1e88a2518d2
+		summarizeBy: none
+		sourceColumn: interest_rate
+
+		annotation SummarizationSetBy = Automatic
+
+	column tenor_months
+		dataType: int64
+		formatString: 0
+		lineageTag: d3e70012-2d3b-599b-8cd2-31d84bfef51e
+		summarizeBy: none
+		sourceColumn: tenor_months
+
+		annotation SummarizationSetBy = Automatic
+
+	column monthly_installment
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 47e10af2-a36c-58de-9161-93233351c7da
+		summarizeBy: sum
+		sourceColumn: monthly_installment
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_paid
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: f1a8ab4c-eae4-5ac9-88ff-3c34a0d8e3ef
+		summarizeBy: sum
+		sourceColumn: total_paid
+
+		annotation SummarizationSetBy = Automatic
+
+	column overdue_amount
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: ed73eb12-4f38-546f-9d7c-3c2dbbcdf2e3
+		summarizeBy: sum
+		sourceColumn: overdue_amount
+
+		annotation SummarizationSetBy = Automatic
+
+	column outstanding_balance
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 10480ed8-012e-5087-81f1-cb19baf1a48b
+		summarizeBy: sum
+		sourceColumn: outstanding_balance
+
+		annotation SummarizationSetBy = Automatic
+
+	column dpd
+		dataType: int64
+		formatString: 0
+		lineageTag: cc344632-fa34-5520-a60a-ef281fc82c9f
+		summarizeBy: none
+		sourceColumn: dpd
+
+		annotation SummarizationSetBy = Automatic
+
+	column loan_status
+		dataType: string
+		lineageTag: 71bcd94a-b80b-539a-b137-0e2e110f9b17
+		summarizeBy: none
+		sourceColumn: loan_status
+
+		annotation SummarizationSetBy = Automatic
+
+	column dpd_bucket
+		dataType: string
+		lineageTag: eddfcca3-3f19-5ca9-9e93-fb726eca71d0
+		summarizeBy: none
+		sourceColumn: dpd_bucket
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_default
+		dataType: int64
+		formatString: 0
+		lineageTag: 26033dcf-9603-5410-90c8-2674c067c659
+		summarizeBy: none
+		sourceColumn: is_default
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_open
+		dataType: int64
+		formatString: 0
+		lineageTag: 7df9c7bd-86d0-5961-97a9-e4948eb52387
+		summarizeBy: none
+		sourceColumn: is_open
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Loans = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(DataFolder & "\Loans.parquet"))
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

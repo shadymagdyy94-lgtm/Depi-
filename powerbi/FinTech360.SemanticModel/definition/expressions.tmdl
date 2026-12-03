@@ -1,0 +1,5 @@
+expression DataFolder = "E:\DEPI FineTech Project\powerbi\data" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: aee8638f-147b-5a7b-bfce-8f6010fbbba6
+
+	annotation PBI_ResultType = Text
+

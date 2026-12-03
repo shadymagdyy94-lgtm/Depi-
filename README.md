@@ -47,7 +47,7 @@ python -m venv .venv
 2. **Data Generation — done** (this folder)
 3. **Warehouse setup — done (local) / ready (Azure)**: `data/sql/synapse_bronze.sql` (Synapse **Dedicated** SQL Pool: PolyBase external tables over ADLS + schemas bronze/silver/gold),
    local stand-in `warehouse/fintech.duckdb`. (`snowflake_bronze_ddl.sql` kept as the Snowflake alternative.)
-4. **Bronze layer — done** (see below) · 5. **dbt snapshots (SCD2) — done** · 6. **Silver — done** (see below) · 7. **Gold marts — done** (see below) · 8. **Airflow — done locally** (see below) · 9. Power BI · 10. Tests · 11. Docs
+4. **Bronze layer — done** (see below) · 5. **dbt snapshots (SCD2) — done** · 6. **Silver — done** (see below) · 7. **Gold marts — done** (see below) · 8. **Airflow — done locally** (see below) · 9. **Power BI — model + report generated** (see below) · 10. Tests · 11. Docs
 
 ## Bronze layer (phase 4)
 ```
@@ -207,3 +207,23 @@ airflow\RUN_AIRFLOW.bat stop                stop it
 * Verified 2026-12-03: `RUN_AIRFLOW.bat test 2026-11-22` -> 11/11 tasks success (gold: 4/4 marts, 36/36 tests);
   Gold unchanged: 100,000 customers, NPL ratio 0.015113, recovery rate 0.111725, 150,148 risk migrations. pytest 151
   passed, 1 skipped (account test, environment-dependent).
+
+## Power BI (phase 9, 2026-12-03) — `powerbi/`
+```
+powerbi\BUILD_POWERBI.bat        export Gold -> powerbi\data\*.parquet, write the PBIP, open it in Power BI Desktop
+```
+* `FinTech360.pbip` = Power BI project as text: `FinTech360.SemanticModel` (TMDL) + `FinTech360.Report` (PBIR). Both are
+  generated — edit `build_model.py` / `build_report.py`, not the files.
+* Import mode: every table reads its Parquet file through the `DataFolder` parameter (this PC's `powerbi\data`). The DAG's
+  `refresh_powerbi` task re-exports them locally after Gold passed its tests; on Azure it refreshes the Power BI service.
+* Model (doc §13): Date (date table), Segment, Customer (mart_customer360), Customer History, Limit History, Loans,
+  Installments, Loan Performance, Collections, Risk Migration — 13 single-direction one-to-many relationships (Installments
+  relate to Customer, not Loans, to avoid two filter paths from Date). 22 DAX measures (Total Customers, Total Portfolio,
+  Total Overdue, Overdue %, Recovery Rate, Default Rate, NPL Ratio, Avg Utilization %, Migrations worsened / improved, ...).
+  RLS: one role per segment (Mass, Affluent, Premium, SME Owner) on the Segment table. No phone / e-mail / national id.
+* Report (doc §14): Executive Summary · Customer 360 · Collections Analytics · Risk Analytics — 39 visuals.
+* Tests (`tests/test_powerbi.py`): TMDL columns = Parquet columns and types; every relationship key unique on the one side
+  and without orphans; measures computed on the exported data = Gold; every field the report uses exists; every report
+  file validates against Microsoft's PBIR JSON schemas (vendored in `powerbi/schemas`, MIT); the TMDL parses with
+  Microsoft's TOM library (`powerbi/tools/tmdl_check`, needs the .NET SDK, skipped otherwise).
+* "Overdue trend" (BR-04/05) uses overdue installments by due year until a daily portfolio snapshot exists.

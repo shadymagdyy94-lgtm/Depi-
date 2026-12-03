@@ -1,0 +1,163 @@
+"""
+Phase 9 — writes the report of powerbi/FinTech360.pbip in the PBIR format (one JSON file per page / visual, validated
+against Microsoft's published schemas by tests/test_powerbi.py). The four dashboards of architecture doc §14:
+
+  1 Executive Summary   2 Customer 360   3 Collections Analytics   4 Risk Analytics
+
+  .venv\\Scripts\\python powerbi\\build_report.py        (after build_model.py; then open powerbi\\FinTech360.pbip)
+
+Every visual uses the model's measures / columns by name (tests check each one exists). Generated: the folder is
+rebuilt from scratch; edit this file, not the JSON.
+"""
+import json
+import re
+import shutil
+import sys
+import uuid
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_model as bm  # noqa: E402
+
+RPT = bm.RPT
+SCHEMA = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition"
+S_REPORT, S_PAGE, S_PAGES = f"{SCHEMA}/report/3.3.0/schema.json", f"{SCHEMA}/page/2.1.0/schema.json", f"{SCHEMA}/pagesMetadata/1.1.0/schema.json"
+S_VERSION, S_VISUAL = f"{SCHEMA}/versionMetadata/1.0.0/schema.json", f"{SCHEMA}/visualContainer/2.13.0/schema.json"
+S_PBIR = "https://developer.microsoft.com/json-schemas/fabric/item/report/definitionProperties/2.0.0/schema.json"
+W, H = 1280, 720
+MEASURE_TABLE = {m: t for t, ms in bm.MEASURES.items() for m, _, _ in ms}
+
+
+def vid(*parts):
+    return uuid.uuid5(bm.NS, "/".join(("report",) + parts)).hex[:20]
+
+
+def lit(v):
+    return {"expr": {"Literal": {"Value": v}}}
+
+
+def field(ref):
+    """'Total Customers' (a measure) or 'Customer.segment' (a column) -> (query expression, queryRef, display name)."""
+    if ref in MEASURE_TABLE:
+        t = MEASURE_TABLE[ref]
+        return {"Measure": {"Expression": {"SourceRef": {"Entity": t}}, "Property": ref}}, f"{t}.{ref}", ref
+    t, c = ref.split(".", 1)
+    return {"Column": {"Expression": {"SourceRef": {"Entity": t}}, "Property": c}}, f"{t}.{c}", c
+
+
+def visual(page, i, vtype, x, y, w, h, title, roles, sort=None):
+    query = {}
+    for role, refs in roles.items():
+        proj = []
+        for r in refs:
+            expr, qref, name = field(r)
+            proj.append({"field": expr, "queryRef": qref, "nativeQueryRef": name})
+        query[role] = {"projections": proj}
+    v = {"visualType": vtype, "query": {"queryState": query}, "drillFilterOtherVisuals": True,
+         "visualContainerObjects": {"title": [{"properties": {"show": lit("true"), "text": lit("'" + title.replace("'", "''") + "'")}}]}}
+    if sort:
+        expr, _, _ = field(sort[0])
+        v["query"]["sortDefinition"] = {"sort": [{"field": expr, "direction": sort[1]}], "isDefaultSort": False}
+    return {"$schema": S_VISUAL, "name": vid(page, str(i)), "position": {"x": x, "y": y, "z": i * 1000, "width": w, "height": h, "tabOrder": i * 1000},
+            "visual": v}
+
+
+def cards(page, measures, y=70, h=110):
+    n, gap = len(measures), 12
+    w = (W - 40 - gap * (n - 1)) / n
+    return [visual(page, i, "card", 20 + i * (w + gap), y, w, h, m, {"Values": [m]}) for i, m in enumerate(measures)]
+
+
+PAGES = [
+    ("Executive Summary", lambda p: [
+        visual(p, 90, "slicer", 20, 10, 300, 52, "Segment", {"Values": ["Segment.segment"]}),
+        *cards(p, ["Total Customers", "Total Portfolio", "Total Overdue", "Recovery Rate", "Default Rate", "NPL Ratio"]),
+        visual(p, 10, "clusteredColumnChart", 20, 195, 610, 250, "Portfolio by segment", {"Category": ["Segment.segment"], "Y": ["Total Portfolio"]}),
+        visual(p, 11, "donutChart", 650, 195, 610, 250, "Customers by risk band", {"Category": ["Customer.current_risk_band"], "Y": ["Total Customers"]}),
+        visual(p, 12, "lineChart", 20, 460, 610, 245, "Disbursed amount by cohort year", {"Category": ["Date.year"], "Y": ["Disbursed Amount"]}),
+        visual(p, 13, "clusteredBarChart", 650, 460, 610, 245, "Overdue % by segment", {"Category": ["Segment.segment"], "Y": ["Overdue %"]}),
+    ]),
+    ("Customer 360", lambda p: [
+        visual(p, 90, "slicer", 20, 10, 300, 52, "Customer", {"Values": ["Customer.customer_id"]}),
+        *cards(p, ["Avg Credit Score", "Total Credit Limit", "Total Portfolio", "Total Overdue", "Avg Utilization %"]),
+        visual(p, 10, "tableEx", 20, 195, 610, 250, "Risk history (SCD2 versions)",
+               {"Values": ["Customer History.valid_from", "Customer History.valid_to", "Customer History.risk_band",
+                           "Customer History.credit_score", "Customer History.segment"]}, sort=("Customer History.valid_from", "Descending")),
+        visual(p, 11, "tableEx", 650, 195, 610, 250, "Limit history",
+               {"Values": ["Limit History.valid_from", "Limit History.limit_type", "Limit History.credit_limit_egp",
+                           "Limit History.change_reason"]}, sort=("Limit History.valid_from", "Descending")),
+        visual(p, 12, "tableEx", 20, 460, 610, 245, "Loans",
+               {"Values": ["Loans.loan_id", "Loans.product_type", "Loans.loan_amount_egp", "Loans.outstanding_balance",
+                           "Loans.dpd", "Loans.loan_status"]}),
+        visual(p, 13, "tableEx", 650, 460, 610, 245, "Installments",
+               {"Values": ["Installments.loan_id", "Installments.installment_no", "Installments.due_date",
+                           "Installments.amount_due", "Installments.amount_paid", "Installments.status"]},
+               sort=("Installments.due_date", "Descending")),
+    ]),
+    ("Collections Analytics", lambda p: [
+        visual(p, 90, "slicer", 20, 10, 300, 52, "Segment", {"Values": ["Segment.segment"]}),
+        *cards(p, ["Collections Due", "Recovered", "Recovery Rate", "Collection Actions"]),
+        visual(p, 10, "clusteredColumnChart", 20, 195, 610, 250, "Recovery rate by DPD bucket",
+               {"Category": ["Collections.bucket"], "Y": ["Recovery Rate"]}, sort=("Collections.bucket", "Ascending")),
+        visual(p, 11, "clusteredColumnChart", 650, 195, 610, 250, "Amount due by DPD bucket",
+               {"Category": ["Collections.bucket"], "Y": ["Collections Due"]}, sort=("Collections.bucket", "Ascending")),
+        visual(p, 12, "lineChart", 20, 460, 610, 245, "Recovered by week", {"Category": ["Collections.week_start"], "Y": ["Recovered"]}),
+        visual(p, 13, "lineChart", 650, 460, 610, 245, "Overdue installments by due year",
+               {"Category": ["Date.year"], "Y": ["Installments Overdue Amount"]}),
+    ]),
+    ("Risk Analytics", lambda p: [
+        visual(p, 90, "slicer", 20, 10, 300, 52, "Segment", {"Values": ["Segment.segment"]}),
+        *cards(p, ["Migrations", "Migrations Worsened", "Migrations Improved", "Customers with Default"]),
+        visual(p, 10, "clusteredBarChart", 20, 195, 610, 250, "Risk migration by transition",
+               {"Category": ["Risk Migration.transition"], "Y": ["Migrations"]}, sort=("Migrations", "Descending")),
+        visual(p, 11, "lineChart", 650, 195, 610, 250, "Worsened vs improved by year",
+               {"Category": ["Date.year"], "Y": ["Migrations Worsened", "Migrations Improved"]}),
+        visual(p, 12, "clusteredColumnChart", 20, 460, 610, 245, "Default rate by product",
+               {"Category": ["Loan Performance.product_type"], "Y": ["Default Rate"]}, sort=("Default Rate", "Descending")),
+        visual(p, 13, "clusteredColumnChart", 650, 460, 610, 245, "Default rate and NPL ratio by segment",
+               {"Category": ["Segment.segment"], "Y": ["Default Rate", "NPL Ratio"]}),
+    ]),
+]
+
+
+def write(path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+
+
+def build():
+    for old in (RPT / "definition", RPT / "report.json"):
+        if old.is_dir():
+            shutil.rmtree(old)
+        elif old.exists():
+            old.unlink()
+    d = RPT / "definition"
+    write(RPT / "definition.pbir", {"$schema": S_PBIR, "version": "4.0",
+                                    "datasetReference": {"byPath": {"path": f"../{bm.NAME}.SemanticModel"}}})
+    write(d / "version.json", {"$schema": S_VERSION, "version": "2.0.0"})
+    write(d / "report.json", {"$schema": S_REPORT, "themeCollection": {}, "settings": {"useStylableVisualContainerHeader": True}})
+    names, n_vis = [], 0
+    for title, make in PAGES:
+        name = vid("page", title)
+        names.append(name)
+        write(d / "pages" / name / "page.json", {"$schema": S_PAGE, "name": name, "displayName": title,
+                                                 "displayOption": "FitToPage", "height": H, "width": W})
+        for v in make(title):
+            write(d / "pages" / name / "visuals" / v["name"] / "visual.json", v)
+            n_vis += 1
+    write(d / "pages" / "pages.json", {"$schema": S_PAGES, "pageOrder": names, "activePageName": names[0]})
+    print(f"report: {len(PAGES)} pages, {n_vis} visuals -> {RPT}")
+
+
+def used_fields():
+    """Every measure / column reference of the report (for the tests)."""
+    out = []
+    for title, make in PAGES:
+        for v in make(title):
+            for role in v["visual"]["query"]["queryState"].values():
+                out += [p["queryRef"] for p in role["projections"]]
+    return out
+
+
+if __name__ == "__main__":
+    build()

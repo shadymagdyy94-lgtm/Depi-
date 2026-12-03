@@ -1,0 +1,4 @@
+role 'Segment Affluent'
+	modelPermission: read
+
+	tablePermission Segment = Segment[segment] = "Affluent"

@@ -1,0 +1,112 @@
+table Installments
+	lineageTag: 4dcb7bc2-74e8-5506-9963-2f87ca29a539
+
+	measure 'Installments Overdue Amount' = SUMX ( FILTER ( Installments, Installments[status] IN { "Overdue", "Partially Paid" } ), Installments[amount_due] - Installments[amount_paid] )
+		formatString: #,0
+		lineageTag: ed25d3df-2542-5f40-ad87-21d1e49b3221
+
+	column installment_id
+		dataType: string
+		lineageTag: 8447dde6-1600-526e-88a7-12ab25d4c3df
+		summarizeBy: none
+		sourceColumn: installment_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column loan_id
+		dataType: string
+		lineageTag: a7f7baca-9990-52d0-b231-70eaaddf7a96
+		summarizeBy: none
+		sourceColumn: loan_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_id
+		dataType: string
+		lineageTag: 54b67ba2-6424-5587-a6e2-673ae9943604
+		summarizeBy: none
+		sourceColumn: customer_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column installment_no
+		dataType: int64
+		formatString: 0
+		lineageTag: e1b24579-fdbd-54a8-ad9d-b4dabf9e5473
+		summarizeBy: none
+		sourceColumn: installment_no
+
+		annotation SummarizationSetBy = Automatic
+
+	column due_date_sk
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: bdd1160f-96a2-5ea1-9df8-3be74101bb5c
+		summarizeBy: none
+		sourceColumn: due_date_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column due_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: ddfca6bc-a7b4-503d-9ad1-8086a864731d
+		summarizeBy: none
+		sourceColumn: due_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column paid_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: c5ea81bb-cce8-514f-b167-2e6c7c087575
+		summarizeBy: none
+		sourceColumn: paid_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column amount_due
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: e0958050-257e-5242-9005-48dac5a6d5f7
+		summarizeBy: sum
+		sourceColumn: amount_due
+
+		annotation SummarizationSetBy = Automatic
+
+	column amount_paid
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: a73c1e68-46d6-56c4-8b74-76c8ec971426
+		summarizeBy: sum
+		sourceColumn: amount_paid
+
+		annotation SummarizationSetBy = Automatic
+
+	column days_past_due
+		dataType: int64
+		formatString: 0
+		lineageTag: 4a9954b0-5d34-5212-a7e6-19e9b6e22dd5
+		summarizeBy: none
+		sourceColumn: days_past_due
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: a553a03e-9d4b-5930-8b2c-16c18ea00ff2
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Installments = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(DataFolder & "\Installments.parquet"))
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

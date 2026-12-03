@@ -1,0 +1,78 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "036b11c8986d5709b6c1",
+  "position": {
+    "x": 20,
+    "y": 460,
+    "z": 12000,
+    "width": 610,
+    "height": 245,
+    "tabOrder": 12000
+  },
+  "visual": {
+    "visualType": "lineChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Collections"
+                    }
+                  },
+                  "Property": "week_start"
+                }
+              },
+              "queryRef": "Collections.week_start",
+              "nativeQueryRef": "week_start"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Collections"
+                    }
+                  },
+                  "Property": "Recovered"
+                }
+              },
+              "queryRef": "Collections.Recovered",
+              "nativeQueryRef": "Recovered"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Recovered by week'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

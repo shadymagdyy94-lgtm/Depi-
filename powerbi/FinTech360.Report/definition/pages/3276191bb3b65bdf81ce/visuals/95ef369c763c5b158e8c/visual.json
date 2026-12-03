@@ -1,0 +1,96 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "95ef369c763c5b158e8c",
+  "position": {
+    "x": 20,
+    "y": 195,
+    "z": 10000,
+    "width": 610,
+    "height": 250,
+    "tabOrder": 10000
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Risk Migration"
+                    }
+                  },
+                  "Property": "transition"
+                }
+              },
+              "queryRef": "Risk Migration.transition",
+              "nativeQueryRef": "transition"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Risk Migration"
+                    }
+                  },
+                  "Property": "Migrations"
+                }
+              },
+              "queryRef": "Risk Migration.Migrations",
+              "nativeQueryRef": "Migrations"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Risk Migration"
+                  }
+                },
+                "Property": "Migrations"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": false
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Risk migration by transition'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

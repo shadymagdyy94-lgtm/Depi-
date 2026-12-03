@@ -1,0 +1,130 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "237bd72757055812a2ff",
+  "position": {
+    "x": 20,
+    "y": 460,
+    "z": 12000,
+    "width": 610,
+    "height": 245,
+    "tabOrder": 12000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Loans"
+                    }
+                  },
+                  "Property": "loan_id"
+                }
+              },
+              "queryRef": "Loans.loan_id",
+              "nativeQueryRef": "loan_id"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Loans"
+                    }
+                  },
+                  "Property": "product_type"
+                }
+              },
+              "queryRef": "Loans.product_type",
+              "nativeQueryRef": "product_type"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Loans"
+                    }
+                  },
+                  "Property": "loan_amount_egp"
+                }
+              },
+              "queryRef": "Loans.loan_amount_egp",
+              "nativeQueryRef": "loan_amount_egp"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Loans"
+                    }
+                  },
+                  "Property": "outstanding_balance"
+                }
+              },
+              "queryRef": "Loans.outstanding_balance",
+              "nativeQueryRef": "outstanding_balance"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Loans"
+                    }
+                  },
+                  "Property": "dpd"
+                }
+              },
+              "queryRef": "Loans.dpd",
+              "nativeQueryRef": "dpd"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Loans"
+                    }
+                  },
+                  "Property": "loan_status"
+                }
+              },
+              "queryRef": "Loans.loan_status",
+              "nativeQueryRef": "loan_status"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Loans'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

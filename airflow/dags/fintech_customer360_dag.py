@@ -65,8 +65,10 @@ with DAG("fintech_customer360", start_date=datetime(2026, 11, 22), schedule="0 2
     # run after the marts, never in the Silver task.
     gold = BashOperator(task_id="dbt_build_gold",
                         bash_command=f"{DBT} run --select marts {DAY} && {DBT} test --select marts tag:gold {DAY}")
-    # Power BI REST dataset refresh; skips cleanly until Power BI is configured (phase 9)
-    powerbi = BashOperator(task_id="refresh_powerbi", bash_command=f"{PY} airflow/scripts/refresh_powerbi.py")
+    # Power BI REST dataset refresh; skips cleanly until Power BI is configured (phase 9). Local: the model (Import)
+    # reads powerbi/data/*.parquet, so the task re-exports them from the tested Gold; Refresh in Desktop picks them up.
+    powerbi = BashOperator(task_id="refresh_powerbi",
+                           bash_command=f"{PY} powerbi/export_gold.py" if LOCAL else f"{PY} airflow/scripts/refresh_powerbi.py")
     pause_pool = BashOperator(task_id="pause_sql_pool", bash_command=POOL.format(action="pause"), trigger_rule="all_done",
                               depends_on_past=False)
 

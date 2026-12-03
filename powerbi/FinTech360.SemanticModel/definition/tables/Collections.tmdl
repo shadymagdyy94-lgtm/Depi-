@@ -1,0 +1,135 @@
+table Collections
+	lineageTag: 7333063e-dbd1-57cc-a1a8-a668c0e7192d
+
+	measure 'Collections Due' = SUM ( Collections[amount_due] )
+		formatString: #,0
+		lineageTag: f5021fbe-345a-5159-954f-edbf84f1bab1
+
+	measure Recovered = SUM ( Collections[recovered_amount] )
+		formatString: #,0
+		lineageTag: a7115311-9bd0-54c8-8355-3b58c93ab78a
+
+	measure 'Recovery Rate' = DIVIDE ( [Recovered], [Collections Due] )
+		formatString: 0.00%
+		lineageTag: 67dfa909-a705-5e31-aa39-27ca0398aba4
+
+	measure 'Collection Actions' = SUM ( Collections[actions_count] )
+		formatString: #,0
+		lineageTag: d59af1de-6323-56d3-a353-3384bd13301a
+
+	column week_start_sk
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 1274b1eb-3c45-5808-a20e-eef66d30fc70
+		summarizeBy: none
+		sourceColumn: week_start_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column week_start
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 502017f3-40f0-50ca-bbe0-a82b070c4068
+		summarizeBy: none
+		sourceColumn: week_start
+
+		annotation SummarizationSetBy = Automatic
+
+	column bucket
+		dataType: string
+		lineageTag: d244de2f-03d3-5963-a5c9-08bb0e79cfdd
+		summarizeBy: none
+		sourceColumn: bucket
+		sortByColumn: bucket_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column bucket_order
+		dataType: int64
+		formatString: 0
+		lineageTag: 568c2e45-7278-56ba-84db-242f670c4fe5
+		summarizeBy: none
+		sourceColumn: bucket_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column action
+		dataType: string
+		lineageTag: a677de71-175d-51b0-9955-2dec16128f9a
+		summarizeBy: none
+		sourceColumn: action
+
+		annotation SummarizationSetBy = Automatic
+
+	column segment
+		dataType: string
+		lineageTag: d9f15489-9ccf-5b34-9108-571f8781eec8
+		summarizeBy: none
+		sourceColumn: segment
+
+		annotation SummarizationSetBy = Automatic
+
+	column actions_count
+		dataType: int64
+		formatString: 0
+		lineageTag: 63414ae4-c437-5828-9071-42f076a02110
+		summarizeBy: sum
+		sourceColumn: actions_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column loans_count
+		dataType: int64
+		formatString: 0
+		lineageTag: 23f50449-7425-5d20-8a4f-f902c837e583
+		summarizeBy: sum
+		sourceColumn: loans_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column customers_count
+		dataType: int64
+		formatString: 0
+		lineageTag: 7673dacf-5ae2-549a-ab33-4c33cdd8cf7b
+		summarizeBy: sum
+		sourceColumn: customers_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column amount_due
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: a8186764-f882-5dd5-803e-210307c5edb9
+		summarizeBy: sum
+		sourceColumn: amount_due
+
+		annotation SummarizationSetBy = Automatic
+
+	column recovered_amount
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: a4e94679-0998-5046-9c3a-b3535d030832
+		summarizeBy: sum
+		sourceColumn: recovered_amount
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_dpd_at_action
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: e840d3ff-8d00-5ab7-9948-642b5806831c
+		summarizeBy: none
+		sourceColumn: avg_dpd_at_action
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Collections = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(DataFolder & "\Collections.parquet"))
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

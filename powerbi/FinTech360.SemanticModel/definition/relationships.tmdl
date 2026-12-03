@@ -1,0 +1,51 @@
+relationship d8b07ebd-4cf7-5fdc-9afb-9f9d5d5b3b88
+	fromColumn: Customer.segment
+	toColumn: Segment.segment
+
+relationship a47bdec1-4cfe-5413-8a3a-88fe66316740
+	fromColumn: 'Loan Performance'.segment
+	toColumn: Segment.segment
+
+relationship 95f3f737-58fe-5824-a920-10e7da6a8058
+	fromColumn: Collections.segment
+	toColumn: Segment.segment
+
+relationship bb34bc84-2ba1-53e6-861b-fa7a3696b77a
+	fromColumn: 'Risk Migration'.segment
+	toColumn: Segment.segment
+
+relationship da45db46-92d2-5154-8587-251eb82bb049
+	fromColumn: 'Customer History'.customer_id
+	toColumn: Customer.customer_id
+
+relationship 32c3d778-f159-54a9-a2b7-50f8f4d428a1
+	fromColumn: 'Limit History'.customer_id
+	toColumn: Customer.customer_id
+
+relationship 2725b323-3223-52b0-8aaa-2c6b9986e0ee
+	fromColumn: Loans.customer_id
+	toColumn: Customer.customer_id
+
+relationship 4be9ee85-d8e0-5b94-964c-1a0fc949f2eb
+	fromColumn: Installments.customer_id
+	toColumn: Customer.customer_id
+
+relationship 3f73b39b-d690-5022-87aa-e4543b4c384a
+	fromColumn: Loans.disbursement_date_sk
+	toColumn: Date.date_sk
+
+relationship 4a5fc6b9-a553-593c-9a18-07afd9e06371
+	fromColumn: Installments.due_date_sk
+	toColumn: Date.date_sk
+
+relationship 227fc23b-416e-5be0-9346-8e206db476d5
+	fromColumn: 'Loan Performance'.cohort_month_sk
+	toColumn: Date.date_sk
+
+relationship 458a53d2-0ba6-58ee-92de-2faf91e55b62
+	fromColumn: Collections.week_start_sk
+	toColumn: Date.date_sk
+
+relationship 773cdb56-e6ca-5010-a080-596885c0da6b
+	fromColumn: 'Risk Migration'.migration_date_sk
+	toColumn: Date.date_sk

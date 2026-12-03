@@ -1,0 +1,60 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "f7b6cdf894485504a2de",
+  "position": {
+    "x": 20.0,
+    "y": 70,
+    "z": 0,
+    "width": 301.0,
+    "height": 110,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Collections"
+                    }
+                  },
+                  "Property": "Collections Due"
+                }
+              },
+              "queryRef": "Collections.Collections Due",
+              "nativeQueryRef": "Collections Due"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Collections Due'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

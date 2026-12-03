@@ -1,0 +1,148 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "46fa50a01a4955af9135",
+  "position": {
+    "x": 650,
+    "y": 460,
+    "z": 13000,
+    "width": 610,
+    "height": 245,
+    "tabOrder": 13000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Installments"
+                    }
+                  },
+                  "Property": "loan_id"
+                }
+              },
+              "queryRef": "Installments.loan_id",
+              "nativeQueryRef": "loan_id"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Installments"
+                    }
+                  },
+                  "Property": "installment_no"
+                }
+              },
+              "queryRef": "Installments.installment_no",
+              "nativeQueryRef": "installment_no"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Installments"
+                    }
+                  },
+                  "Property": "due_date"
+                }
+              },
+              "queryRef": "Installments.due_date",
+              "nativeQueryRef": "due_date"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Installments"
+                    }
+                  },
+                  "Property": "amount_due"
+                }
+              },
+              "queryRef": "Installments.amount_due",
+              "nativeQueryRef": "amount_due"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Installments"
+                    }
+                  },
+                  "Property": "amount_paid"
+                }
+              },
+              "queryRef": "Installments.amount_paid",
+              "nativeQueryRef": "amount_paid"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Installments"
+                    }
+                  },
+                  "Property": "status"
+                }
+              },
+              "queryRef": "Installments.status",
+              "nativeQueryRef": "status"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Installments"
+                  }
+                },
+                "Property": "due_date"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": false
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Installments'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

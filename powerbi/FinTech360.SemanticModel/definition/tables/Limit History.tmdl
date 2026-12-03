@@ -1,0 +1,81 @@
+table 'Limit History'
+	lineageTag: 45681eca-5260-5f9d-a8be-e6bf0a09c48f
+
+	column limit_sk
+		dataType: string
+		isHidden
+		lineageTag: 70baa80b-134c-54af-b6e5-3a23dc6cc172
+		summarizeBy: none
+		sourceColumn: limit_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_id
+		dataType: string
+		lineageTag: d8769cbb-8331-5509-bc71-2223d08a8656
+		summarizeBy: none
+		sourceColumn: customer_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column limit_type
+		dataType: string
+		lineageTag: 49c6c0d6-2b96-557d-a4b7-105818d60419
+		summarizeBy: none
+		sourceColumn: limit_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column credit_limit_egp
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 78d6fcb2-1fd2-5898-9bd3-3abaca24ef21
+		summarizeBy: sum
+		sourceColumn: credit_limit_egp
+
+		annotation SummarizationSetBy = Automatic
+
+	column change_reason
+		dataType: string
+		lineageTag: bad5b011-201b-58d7-bc80-af1e7c6283e3
+		summarizeBy: none
+		sourceColumn: change_reason
+
+		annotation SummarizationSetBy = Automatic
+
+	column valid_from
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 66e04a5d-4d26-5261-b54b-2618c5079a0e
+		summarizeBy: none
+		sourceColumn: valid_from
+
+		annotation SummarizationSetBy = Automatic
+
+	column valid_to
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: df328c60-d55b-5418-b925-57375db12279
+		summarizeBy: none
+		sourceColumn: valid_to
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_current
+		dataType: int64
+		formatString: 0
+		lineageTag: 39d044a5-e4bb-5fb2-a053-ff1d04e4e9aa
+		summarizeBy: none
+		sourceColumn: is_current
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Limit History' = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(DataFolder & "\Limit History.parquet"))
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

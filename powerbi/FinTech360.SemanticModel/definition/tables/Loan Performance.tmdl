@@ -1,0 +1,220 @@
+table 'Loan Performance'
+	lineageTag: 351b55ce-0cde-57a1-bdd4-e9d829bd3045
+
+	measure 'Loans Disbursed' = SUM ( 'Loan Performance'[loans_disbursed] )
+		formatString: #,0
+		lineageTag: b0a52688-076e-55e8-a082-fb1fe73d9396
+
+	measure 'Disbursed Amount' = SUM ( 'Loan Performance'[disbursed_amount] )
+		formatString: #,0
+		lineageTag: c11a55c0-25fb-5fd7-8321-35113f5fd97f
+
+	measure 'Default Rate' = DIVIDE ( SUM ( 'Loan Performance'[defaulted_loans] ), SUM ( 'Loan Performance'[loans_disbursed] ) )
+		formatString: 0.00%
+		lineageTag: 52922030-2524-5545-9e90-4275f84eca2e
+
+	measure 'NPL Ratio' = DIVIDE ( SUM ( 'Loan Performance'[npl_balance] ), SUM ( 'Loan Performance'[open_balance] ) )
+		formatString: 0.00%
+		lineageTag: 7861a3e1-6ff8-5860-8b0a-a87f66e422a5
+
+	measure 'On-time Rate' = DIVIDE ( SUM ( 'Loan Performance'[installments_on_time] ), SUM ( 'Loan Performance'[installments_due] ) )
+		formatString: 0.00%
+		lineageTag: 43efa6ce-1464-50d3-acb8-071f4c78ac87
+
+	column cohort_month_sk
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 1a21831b-3222-572e-9c31-b8403a607d0f
+		summarizeBy: none
+		sourceColumn: cohort_month_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_type
+		dataType: string
+		lineageTag: bc17985d-ef59-5119-8756-896dff11b359
+		summarizeBy: none
+		sourceColumn: product_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column segment
+		dataType: string
+		lineageTag: 577d1036-5a5d-575d-8bfa-7dfb23d5869e
+		summarizeBy: none
+		sourceColumn: segment
+
+		annotation SummarizationSetBy = Automatic
+
+	column loans_disbursed
+		dataType: int64
+		formatString: 0
+		lineageTag: 5f2af97c-c283-5795-8d31-c9f448f44620
+		summarizeBy: sum
+		sourceColumn: loans_disbursed
+
+		annotation SummarizationSetBy = Automatic
+
+	column disbursed_amount
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 7447d13f-c4cd-50ac-b458-5b7e01155e27
+		summarizeBy: sum
+		sourceColumn: disbursed_amount
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_tenor_months
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 665b06a5-896b-5864-b185-18df5292830f
+		summarizeBy: none
+		sourceColumn: avg_tenor_months
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_interest_rate
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 6d032bbd-524f-584c-a4fe-b60abbabbb03
+		summarizeBy: none
+		sourceColumn: avg_interest_rate
+
+		annotation SummarizationSetBy = Automatic
+
+	column open_loans
+		dataType: int64
+		formatString: 0
+		lineageTag: fbb3e8a8-b49c-569c-949a-8b2c219706fb
+		summarizeBy: sum
+		sourceColumn: open_loans
+
+		annotation SummarizationSetBy = Automatic
+
+	column paid_off_loans
+		dataType: int64
+		formatString: 0
+		lineageTag: 2d5b137f-3a7b-5975-aeac-170f258203cb
+		summarizeBy: sum
+		sourceColumn: paid_off_loans
+
+		annotation SummarizationSetBy = Automatic
+
+	column written_off_loans
+		dataType: int64
+		formatString: 0
+		lineageTag: 71fd3d01-66ab-5318-8de9-64a9dd7cf5fd
+		summarizeBy: sum
+		sourceColumn: written_off_loans
+
+		annotation SummarizationSetBy = Automatic
+
+	column defaulted_loans
+		dataType: int64
+		formatString: 0
+		lineageTag: acb526f1-cb5c-56c2-9016-61217d7853d9
+		summarizeBy: sum
+		sourceColumn: defaulted_loans
+
+		annotation SummarizationSetBy = Automatic
+
+	column open_balance
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: ce250268-4a7a-5c53-9f46-7d4fa4682598
+		summarizeBy: sum
+		sourceColumn: open_balance
+
+		annotation SummarizationSetBy = Automatic
+
+	column overdue_amount
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: c4d89323-518e-5bc6-8107-2245223bae5d
+		summarizeBy: sum
+		sourceColumn: overdue_amount
+
+		annotation SummarizationSetBy = Automatic
+
+	column npl_balance
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 182d73ce-f138-5990-b00b-06d528023f54
+		summarizeBy: sum
+		sourceColumn: npl_balance
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_dpd_open
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: ad9f2c86-2f9e-5621-b7cf-89cf27da3be9
+		summarizeBy: none
+		sourceColumn: avg_dpd_open
+
+		annotation SummarizationSetBy = Automatic
+
+	column max_dpd
+		dataType: int64
+		formatString: 0
+		lineageTag: 21c221fe-f172-5252-aee6-a958c81c3db5
+		summarizeBy: none
+		sourceColumn: max_dpd
+
+		annotation SummarizationSetBy = Automatic
+
+	column installments_due
+		dataType: int64
+		formatString: 0
+		lineageTag: c5cffa8a-3984-5f66-b918-b88675dd6a50
+		summarizeBy: sum
+		sourceColumn: installments_due
+
+		annotation SummarizationSetBy = Automatic
+
+	column installments_on_time
+		dataType: int64
+		formatString: 0
+		lineageTag: 8a3611b9-0ca5-5f23-94bb-d1799aa1f636
+		summarizeBy: sum
+		sourceColumn: installments_on_time
+
+		annotation SummarizationSetBy = Automatic
+
+	column installments_late
+		dataType: int64
+		formatString: 0
+		lineageTag: 00f00e73-0cd2-553d-8286-7b0463149d73
+		summarizeBy: sum
+		sourceColumn: installments_late
+
+		annotation SummarizationSetBy = Automatic
+
+	column installment_amount_due
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 09aa7aa4-693d-522a-812b-5e1832f03906
+		summarizeBy: sum
+		sourceColumn: installment_amount_due
+
+		annotation SummarizationSetBy = Automatic
+
+	column installment_amount_paid
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 722b4bce-d3fb-50dc-a995-2233bd20352e
+		summarizeBy: sum
+		sourceColumn: installment_amount_paid
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Loan Performance' = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(DataFolder & "\Loan Performance.parquet"))
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

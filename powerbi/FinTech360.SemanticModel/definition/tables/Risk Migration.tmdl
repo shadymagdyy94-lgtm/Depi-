@@ -1,0 +1,139 @@
+table 'Risk Migration'
+	lineageTag: c498bcee-034f-572a-9e70-09ab37c3ee0e
+
+	measure Migrations = COUNTROWS ( 'Risk Migration' )
+		formatString: #,0
+		lineageTag: 75d2b316-8d79-5cff-a397-52c621c72075
+
+	measure 'Migrations Worsened' = CALCULATE ( [Migrations], 'Risk Migration'[direction] = "Worsened" )
+		formatString: #,0
+		lineageTag: 71ec463e-daaf-5c26-a2c8-56cc4c25585a
+
+	measure 'Migrations Improved' = CALCULATE ( [Migrations], 'Risk Migration'[direction] = "Improved" )
+		formatString: #,0
+		lineageTag: 7a31c151-6e16-5aed-b07a-d9547f3b9b7d
+
+	measure 'Net Migration' = [Migrations Improved] - [Migrations Worsened]
+		formatString: #,0
+		lineageTag: caac4f67-999a-5254-a168-5c0487adefb6
+
+	column migration_id
+		dataType: string
+		lineageTag: 89c690ef-47fc-5fcd-a4c7-1272fca526a6
+		summarizeBy: none
+		sourceColumn: migration_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_id
+		dataType: string
+		lineageTag: 6114830d-134a-5853-9a48-36e2457021f0
+		summarizeBy: none
+		sourceColumn: customer_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column from_risk
+		dataType: string
+		lineageTag: 78a590fa-0324-532f-927f-a2e503ad6cc0
+		summarizeBy: none
+		sourceColumn: from_risk
+
+		annotation SummarizationSetBy = Automatic
+
+	column to_risk
+		dataType: string
+		lineageTag: 05fdbf73-505c-51cb-acb6-f78a3b7b9b5d
+		summarizeBy: none
+		sourceColumn: to_risk
+
+		annotation SummarizationSetBy = Automatic
+
+	column transition
+		dataType: string
+		lineageTag: 1eeff3e7-bb65-57b8-9ae8-81ea7f33ef6e
+		summarizeBy: none
+		sourceColumn: transition
+
+		annotation SummarizationSetBy = Automatic
+
+	column from_credit_score
+		dataType: int64
+		formatString: 0
+		lineageTag: f44260fc-22dd-51cd-bbcc-1e41add8d704
+		summarizeBy: none
+		sourceColumn: from_credit_score
+
+		annotation SummarizationSetBy = Automatic
+
+	column to_credit_score
+		dataType: int64
+		formatString: 0
+		lineageTag: 8e02899c-0ef8-5cfb-91f8-6e528ca6b063
+		summarizeBy: none
+		sourceColumn: to_credit_score
+
+		annotation SummarizationSetBy = Automatic
+
+	column segment
+		dataType: string
+		lineageTag: 1cc790a4-e444-52fc-ae27-8ade0b5afe00
+		summarizeBy: none
+		sourceColumn: segment
+
+		annotation SummarizationSetBy = Automatic
+
+	column migration_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 70eb8728-32e9-57e5-8784-27a1a0c34367
+		summarizeBy: none
+		sourceColumn: migration_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column migration_date_sk
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 671d3310-f57c-5cc9-8402-e76deafc2741
+		summarizeBy: none
+		sourceColumn: migration_date_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column direction
+		dataType: string
+		lineageTag: 72e3c2fe-038b-5e5e-b6ff-eecc0b174200
+		summarizeBy: none
+		sourceColumn: direction
+
+		annotation SummarizationSetBy = Automatic
+
+	column steps
+		dataType: int64
+		formatString: 0
+		lineageTag: 4c78a851-169f-5a0d-98d1-e478069b9851
+		summarizeBy: none
+		sourceColumn: steps
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_direct_jump
+		dataType: int64
+		formatString: 0
+		lineageTag: e5a50652-eed0-5c1a-81cd-28a554501485
+		summarizeBy: none
+		sourceColumn: is_direct_jump
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Risk Migration' = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(DataFolder & "\Risk Migration.parquet"))
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

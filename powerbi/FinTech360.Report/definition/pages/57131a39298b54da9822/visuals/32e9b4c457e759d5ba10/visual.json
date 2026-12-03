@@ -1,0 +1,120 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "32e9b4c457e759d5ba10",
+  "position": {
+    "x": 650,
+    "y": 195,
+    "z": 11000,
+    "width": 610,
+    "height": 250,
+    "tabOrder": 11000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Limit History"
+                    }
+                  },
+                  "Property": "valid_from"
+                }
+              },
+              "queryRef": "Limit History.valid_from",
+              "nativeQueryRef": "valid_from"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Limit History"
+                    }
+                  },
+                  "Property": "limit_type"
+                }
+              },
+              "queryRef": "Limit History.limit_type",
+              "nativeQueryRef": "limit_type"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Limit History"
+                    }
+                  },
+                  "Property": "credit_limit_egp"
+                }
+              },
+              "queryRef": "Limit History.credit_limit_egp",
+              "nativeQueryRef": "credit_limit_egp"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Limit History"
+                    }
+                  },
+                  "Property": "change_reason"
+                }
+              },
+              "queryRef": "Limit History.change_reason",
+              "nativeQueryRef": "change_reason"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Limit History"
+                  }
+                },
+                "Property": "valid_from"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": false
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Limit history'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

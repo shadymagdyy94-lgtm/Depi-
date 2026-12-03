@@ -1,0 +1,60 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "fa995627653952f59456",
+  "position": {
+    "x": 20.0,
+    "y": 70,
+    "z": 0,
+    "width": 301.0,
+    "height": 110,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Risk Migration"
+                    }
+                  },
+                  "Property": "Migrations"
+                }
+              },
+              "queryRef": "Risk Migration.Migrations",
+              "nativeQueryRef": "Migrations"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Migrations'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

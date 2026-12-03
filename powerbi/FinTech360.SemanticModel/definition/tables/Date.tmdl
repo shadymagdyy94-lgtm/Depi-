@@ -1,0 +1,105 @@
+table Date
+	lineageTag: 972f0b4e-341b-56ab-bd27-7287122cd3e2
+	dataCategory: Time
+
+	column date_sk
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 170aa9da-eaeb-5c6e-afcc-34c786971619
+		summarizeBy: none
+		sourceColumn: date_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column full_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		isKey
+		lineageTag: f993cd44-dabd-5c9b-9de3-3ada2e25c47e
+		summarizeBy: none
+		sourceColumn: full_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column year
+		dataType: int64
+		formatString: 0
+		lineageTag: d85dcae0-94d9-5066-8895-eb86adebe2db
+		summarizeBy: none
+		sourceColumn: year
+
+		annotation SummarizationSetBy = Automatic
+
+	column quarter
+		dataType: int64
+		formatString: 0
+		lineageTag: 5513ac6c-6a62-596f-b134-9ee7ea05715e
+		summarizeBy: none
+		sourceColumn: quarter
+
+		annotation SummarizationSetBy = Automatic
+
+	column month
+		dataType: int64
+		formatString: 0
+		lineageTag: 1ac55fb8-3c32-59ec-b1fa-760e94a9b1ac
+		summarizeBy: none
+		sourceColumn: month
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_name
+		dataType: string
+		lineageTag: 6e773cdc-42fa-537e-8d31-7ec249fe03aa
+		summarizeBy: none
+		sourceColumn: month_name
+		sortByColumn: month
+
+		annotation SummarizationSetBy = Automatic
+
+	column iso_week
+		dataType: int64
+		formatString: 0
+		lineageTag: 499ef1c7-6fe6-56fd-8c4c-0c8cf0ef58da
+		summarizeBy: none
+		sourceColumn: iso_week
+
+		annotation SummarizationSetBy = Automatic
+
+	column day_of_week
+		dataType: int64
+		formatString: 0
+		lineageTag: 34a73394-5c07-5896-9546-9aee06b33b07
+		summarizeBy: none
+		sourceColumn: day_of_week
+
+		annotation SummarizationSetBy = Automatic
+
+	column day_name
+		dataType: string
+		lineageTag: acd854db-c424-5475-9ce9-db132507986f
+		summarizeBy: none
+		sourceColumn: day_name
+		sortByColumn: day_of_week
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_month_end
+		dataType: int64
+		formatString: 0
+		lineageTag: be02f4b2-2d60-5953-a166-a45fffaa4a78
+		summarizeBy: none
+		sourceColumn: is_month_end
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Date = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(DataFolder & "\Date.parquet"))
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

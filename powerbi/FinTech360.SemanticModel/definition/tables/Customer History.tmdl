@@ -1,0 +1,98 @@
+table 'Customer History'
+	lineageTag: f63994a8-b99d-5b40-a839-e2c411438e69
+
+	column customer_sk
+		dataType: string
+		isHidden
+		lineageTag: 8196ea2b-77aa-5d99-9f1b-7fd33e7ac9d2
+		summarizeBy: none
+		sourceColumn: customer_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_id
+		dataType: string
+		lineageTag: b3a603f3-f89c-5040-817d-518989eb9629
+		summarizeBy: none
+		sourceColumn: customer_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column risk_band
+		dataType: string
+		lineageTag: 97c9f764-f7ee-51bb-8767-40348b2c74f7
+		summarizeBy: none
+		sourceColumn: risk_band
+
+		annotation SummarizationSetBy = Automatic
+
+	column credit_score
+		dataType: int64
+		formatString: 0
+		lineageTag: 98ebfc6b-26b8-5567-8de9-8bab77dfbeee
+		summarizeBy: none
+		sourceColumn: credit_score
+
+		annotation SummarizationSetBy = Automatic
+
+	column segment
+		dataType: string
+		lineageTag: 71d9f087-81cc-50d7-9bce-343249bac313
+		summarizeBy: none
+		sourceColumn: segment
+
+		annotation SummarizationSetBy = Automatic
+
+	column city
+		dataType: string
+		lineageTag: 17414a7f-2dd5-5126-8eb6-13d81ea2c598
+		summarizeBy: none
+		sourceColumn: city
+
+		annotation SummarizationSetBy = Automatic
+
+	column valid_from
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: f3030612-4cae-54c3-8fd5-9fde02219cee
+		summarizeBy: none
+		sourceColumn: valid_from
+
+		annotation SummarizationSetBy = Automatic
+
+	column valid_to
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: b8de5835-0ea7-554c-b690-0b7383e3a5d2
+		summarizeBy: none
+		sourceColumn: valid_to
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_current
+		dataType: int64
+		formatString: 0
+		lineageTag: 8c86119b-f102-595e-abb1-58c4c177b8df
+		summarizeBy: none
+		sourceColumn: is_current
+
+		annotation SummarizationSetBy = Automatic
+
+	column version_no
+		dataType: int64
+		formatString: 0
+		lineageTag: 435bc64b-b6df-5167-aeab-81f140a9e70e
+		summarizeBy: none
+		sourceColumn: version_no
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Customer History' = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(DataFolder & "\Customer History.parquet"))
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

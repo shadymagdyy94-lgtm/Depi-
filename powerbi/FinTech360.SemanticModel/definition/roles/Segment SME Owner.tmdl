@@ -1,0 +1,4 @@
+role 'Segment SME Owner'
+	modelPermission: read
+
+	tablePermission Segment = Segment[segment] = "SME Owner"

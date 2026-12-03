@@ -1,0 +1,134 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "cfebb5261660593ab765",
+  "position": {
+    "x": 20,
+    "y": 195,
+    "z": 10000,
+    "width": 610,
+    "height": 250,
+    "tabOrder": 10000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Customer History"
+                    }
+                  },
+                  "Property": "valid_from"
+                }
+              },
+              "queryRef": "Customer History.valid_from",
+              "nativeQueryRef": "valid_from"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Customer History"
+                    }
+                  },
+                  "Property": "valid_to"
+                }
+              },
+              "queryRef": "Customer History.valid_to",
+              "nativeQueryRef": "valid_to"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Customer History"
+                    }
+                  },
+                  "Property": "risk_band"
+                }
+              },
+              "queryRef": "Customer History.risk_band",
+              "nativeQueryRef": "risk_band"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Customer History"
+                    }
+                  },
+                  "Property": "credit_score"
+                }
+              },
+              "queryRef": "Customer History.credit_score",
+              "nativeQueryRef": "credit_score"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Customer History"
+                    }
+                  },
+                  "Property": "segment"
+                }
+              },
+              "queryRef": "Customer History.segment",
+              "nativeQueryRef": "segment"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Customer History"
+                  }
+                },
+                "Property": "valid_from"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": false
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Risk history (SCD2 versions)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

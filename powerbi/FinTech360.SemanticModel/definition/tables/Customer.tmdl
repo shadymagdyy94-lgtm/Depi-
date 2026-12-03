@@ -1,0 +1,201 @@
+table Customer
+	lineageTag: cd5a7848-70ec-5064-a460-6fcee4488544
+
+	measure 'Total Customers' = COUNTROWS ( Customer )
+		formatString: #,0
+		lineageTag: 491e8cb1-1f0a-59ff-82ed-605f490450a8
+
+	measure 'Total Portfolio' = SUM ( Customer[total_exposure] )
+		formatString: #,0
+		lineageTag: 4a6966be-4d06-5994-94fe-c152473cd35e
+
+	measure 'Total Overdue' = SUM ( Customer[total_overdue_amount] )
+		formatString: #,0
+		lineageTag: dabb858d-a981-5980-8326-7c6d430bc33c
+
+	measure 'Overdue %' = DIVIDE ( [Total Overdue], [Total Portfolio] )
+		formatString: 0.00%
+		lineageTag: b0549ccc-5ca5-508c-a2cf-314b8b0ec3de
+
+	measure 'Total Credit Limit' = SUM ( Customer[current_credit_limit] )
+		formatString: #,0
+		lineageTag: 924fbdc1-4a53-5b58-8087-0ba5a8e61419
+
+	measure 'Avg Utilization %' = DIVIDE ( AVERAGE ( Customer[limit_utilization_pct] ), 100 )
+		formatString: 0.0%
+		lineageTag: 72f60d53-de6d-5ff1-b4e9-4edda2a1f5f5
+
+	measure 'Customers with Default' = CALCULATE ( COUNTROWS ( Customer ), Customer[has_defaulted_loan] = 1 )
+		formatString: #,0
+		lineageTag: 04bfaf9b-f312-5b88-ba90-ab17362ef40b
+
+	measure 'Avg Credit Score' = AVERAGE ( Customer[current_credit_score] )
+		formatString: 0
+		lineageTag: d09913ee-6033-5e66-b17b-de4f66777046
+
+	column customer_id
+		dataType: string
+		lineageTag: ca003fdd-92a6-5438-ae50-93aa211acd70
+		summarizeBy: none
+		sourceColumn: customer_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column full_name
+		dataType: string
+		lineageTag: e272f481-6b06-5040-adbd-4b7a41767a0c
+		summarizeBy: none
+		sourceColumn: full_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column segment
+		dataType: string
+		lineageTag: 25398061-e6b6-528d-b826-6a30e34fbda5
+		summarizeBy: none
+		sourceColumn: segment
+
+		annotation SummarizationSetBy = Automatic
+
+	column city
+		dataType: string
+		lineageTag: 0dd082cb-11f2-526b-843e-98ecb19b97be
+		summarizeBy: none
+		sourceColumn: city
+
+		annotation SummarizationSetBy = Automatic
+
+	column current_risk_band
+		dataType: string
+		lineageTag: e2e9b77c-c26a-5f30-a744-25fd8313b06a
+		summarizeBy: none
+		sourceColumn: current_risk_band
+
+		annotation SummarizationSetBy = Automatic
+
+	column current_credit_score
+		dataType: int64
+		formatString: 0
+		lineageTag: 1f8c8f8f-9fdd-5163-b31f-83524b67061b
+		summarizeBy: none
+		sourceColumn: current_credit_score
+
+		annotation SummarizationSetBy = Automatic
+
+	column current_version_since
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: bf11de56-0e6b-515d-a61a-0dab1276f8ed
+		summarizeBy: none
+		sourceColumn: current_version_since
+
+		annotation SummarizationSetBy = Automatic
+
+	column current_credit_limit
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 5aae61c0-263f-559f-814b-92f6b3159607
+		summarizeBy: sum
+		sourceColumn: current_credit_limit
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_loans_count
+		dataType: int64
+		formatString: 0
+		lineageTag: e6550564-d587-5d26-8aa0-ca6171c1c691
+		summarizeBy: sum
+		sourceColumn: total_loans_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column open_loans_count
+		dataType: int64
+		formatString: 0
+		lineageTag: 5307a59e-1246-557b-9293-810dfb5c7288
+		summarizeBy: sum
+		sourceColumn: open_loans_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_exposure
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 9e83ba83-89e0-50a5-9f18-b43ce2207f0e
+		summarizeBy: sum
+		sourceColumn: total_exposure
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_overdue_amount
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 556b2a5a-427b-5913-9018-8942c3e33bae
+		summarizeBy: sum
+		sourceColumn: total_overdue_amount
+
+		annotation SummarizationSetBy = Automatic
+
+	column max_dpd_open
+		dataType: int64
+		formatString: 0
+		lineageTag: a6d4f871-a8a9-5c26-83e4-0346c8420849
+		summarizeBy: none
+		sourceColumn: max_dpd_open
+
+		annotation SummarizationSetBy = Automatic
+
+	column limit_utilization_pct
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 9fb1aa4d-d335-5b07-9a18-3990ceef0309
+		summarizeBy: none
+		sourceColumn: limit_utilization_pct
+
+		annotation SummarizationSetBy = Automatic
+
+	column has_defaulted_loan
+		dataType: int64
+		formatString: 0
+		lineageTag: a51c1945-5ba3-58c0-af07-3f9610861792
+		summarizeBy: none
+		sourceColumn: has_defaulted_loan
+
+		annotation SummarizationSetBy = Automatic
+
+	column lifetime_disbursed
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: ac944ff5-522e-5a68-9f12-b7792d1963b0
+		summarizeBy: sum
+		sourceColumn: lifetime_disbursed
+
+		annotation SummarizationSetBy = Automatic
+
+	column risk_changes_count
+		dataType: int64
+		formatString: 0
+		lineageTag: db0520f7-a25e-5de2-bada-75d4b06befed
+		summarizeBy: sum
+		sourceColumn: risk_changes_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column last_risk_change_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: ba404249-2cdf-5abf-b40a-36cefd634806
+		summarizeBy: none
+		sourceColumn: last_risk_change_date
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Customer = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(DataFolder & "\Customer.parquet"))
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,92 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "7d3a679a3ceb5cd8b114",
+  "position": {
+    "x": 650,
+    "y": 195,
+    "z": 11000,
+    "width": 610,
+    "height": 250,
+    "tabOrder": 11000
+  },
+  "visual": {
+    "visualType": "lineChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Date"
+                    }
+                  },
+                  "Property": "year"
+                }
+              },
+              "queryRef": "Date.year",
+              "nativeQueryRef": "year"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Risk Migration"
+                    }
+                  },
+                  "Property": "Migrations Worsened"
+                }
+              },
+              "queryRef": "Risk Migration.Migrations Worsened",
+              "nativeQueryRef": "Migrations Worsened"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Risk Migration"
+                    }
+                  },
+                  "Property": "Migrations Improved"
+                }
+              },
+              "queryRef": "Risk Migration.Migrations Improved",
+              "nativeQueryRef": "Migrations Improved"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Worsened vs improved by year'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

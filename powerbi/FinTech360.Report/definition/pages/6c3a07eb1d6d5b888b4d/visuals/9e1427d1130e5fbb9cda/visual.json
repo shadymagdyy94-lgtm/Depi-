@@ -1,0 +1,60 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "9e1427d1130e5fbb9cda",
+  "position": {
+    "x": 1063.3333333333333,
+    "y": 70,
+    "z": 5000,
+    "width": 196.66666666666666,
+    "height": 110,
+    "tabOrder": 5000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Loan Performance"
+                    }
+                  },
+                  "Property": "NPL Ratio"
+                }
+              },
+              "queryRef": "Loan Performance.NPL Ratio",
+              "nativeQueryRef": "NPL Ratio"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'NPL Ratio'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
