@@ -1,5 +1,6 @@
 """
-Builds docs/FinTech Customer 360 Lakehouse Platform — Architecture Document v1.4.html (+ .md, PDF via Edge).
+Builds docs/FinTech Customer 360 Lakehouse Platform — Architecture Document v1.5.html (+ .md, PDF via Edge).
+v1.5 = v1.4 + mart_portfolio_snapshot (arrears as of every month end, BR-04/05 overdue trend) in Gold and Power BI.
 v1.4 = v1.3 + the Power BI semantic model and the four dashboards (phase 9), verified in Power BI Desktop.
 v1.3 = v1.2 + Gold marts built (phase 7), limits linked to loans, the DAG run end to end in local Docker (phase 8).
 v1.2 = v1.1 + the audit of 2026-11-29 (fixes, regenerated data, real numbers, dashboard prototype).
@@ -20,8 +21,8 @@ import figures  # noqa: E402
 
 DOCS = HERE.parent
 V10 = DOCS / "FinTech Customer 360 Lakehouse Platform — Architecture Document.html"
-OUT = DOCS / "FinTech Customer 360 Lakehouse Platform — Architecture Document v1.4.html"
-PDF = DOCS / "DEPI FinTech Project - Architecture Document v1.4.pdf"
+OUT = DOCS / "FinTech Customer 360 Lakehouse Platform — Architecture Document v1.5.html"
+PDF = DOCS / "DEPI FinTech Project - Architecture Document v1.5.pdf"
 PROGRAM = "DEPI — Data Engineering Track"
 CLASS = "Academic — DEPI internal use"
 
@@ -70,7 +71,7 @@ cover = f"""
   <p class="subtitle">Architecture Design Document — C4 Model &amp; Technical Specification</p>
   <div class="cover-divider"></div>
   <div class="cover-meta">
-    <div class="cover-meta-item"><label>Document Version</label><p>v1.4 — Power BI model and dashboards built (3 Dec 2026)</p></div>
+    <div class="cover-meta-item"><label>Document Version</label><p>v1.5 — Power BI built, portfolio arrears trend (3 Dec 2026)</p></div>
     <div class="cover-meta-item"><label>Date</label><p>November 2026</p></div>
     <div class="cover-meta-item"><label>Classification</label><p>{CLASS}</p></div>
     <div class="cover-meta-item"><label>Program</label><p>{PROGRAM}</p></div>
@@ -95,7 +96,12 @@ TOC = ["Executive Summary", "Business Requirements & KPIs", "C4 Level 1 — Syst
 toc = ('<section><div class="section-header"><div class="section-num">Index</div><h2>Table of Contents</h2></div><div class="toc-grid">'
        + "".join(f'<div class="toc-item"><div class="toc-num">{i:02d}</div><span class="toc-title">{t.replace("&", "&amp;")}</span></div>'
                  for i, t in enumerate(TOC, 1)) + "</div>"
-       + '<div class="alert alert-info" style="margin-top:24px;"><div class="alert-icon">📊</div><div class="alert-text"><strong>What changed in v1.4 (3 Dec 2026):</strong> '
+       + '<div class="alert alert-info" style="margin-top:24px;"><div class="alert-icon">📈</div><div class="alert-text"><strong>What changed in v1.5 (3 Dec 2026):</strong> '
+         'the overdue trend of BR-04/05 is built: Gold mart <code>mart_portfolio_snapshot</code> holds the arrears of the open book as of every '
+         'month end and the extract date (segment × product × DPD bucket), rebuilt from the installment schedule; written-off loans leave the book '
+         'on their write-off date (oldest unpaid due date + 180 days, the source rule). On the extract date it equals the book’s overdue (246.4 M '
+         'EGP); a dbt test reconciles it. In Power BI the Arrears measure takes the last snapshot of a period, never a sum of month ends.</div></div>'
+       + '<div class="alert alert-info" style="margin-top:12px;"><div class="alert-icon">📊</div><div class="alert-text"><strong>What changed in v1.4 (3 Dec 2026):</strong> '
          'the Power BI semantic model and the four dashboards (§13, §14) are built as a Power BI project (PBIP, generated as text and '
          'tested): 10 tables, 13 single-direction relationships, 22 DAX measures, row-level security by segment. Opened and refreshed in '
          'Power BI Desktop, every measure equals the Gold number computed in DuckDB, RLS limits each role to its segment, and the four '
@@ -153,8 +159,8 @@ s02 = section(2, "Business Requirements &amp; KPIs", "What the business needs an
         ["<strong>BR-01</strong>", "Track customer attribute history: <strong>full name, risk band, credit score, segment</strong> (credit-limit history: BR-07)", badge("Critical"), "customer_history_snapshot (dbt snapshot) → dim_customer_history", "100% of changes captured"],
         ["<strong>BR-02</strong>", "Point-in-time reporting — customer state at any past date", badge("Critical"), "valid_from / valid_to on SCD2 dimensions", "PIT query &lt; 5 s"],
         ["<strong>BR-03</strong>", "Customer 360 — one row per customer with all KPIs", badge("Critical"), "mart_customer360 (Gold)", "100% of customers present"],
-        ["<strong>BR-04</strong>", "Loan portfolio performance (DPD, overdue trend, tenor, default rate)", badge("High"), "fct_loans, fct_installments → mart_loan_performance", "Daily refresh, reconciles to source"],
-        ["<strong>BR-05</strong>", "Collections analytics — DPD buckets, <strong>recovery rate</strong>, overdue trend", badge("High"), "fct_collections → mart_collections", "Recovery rate tracked weekly"],
+        ["<strong>BR-04</strong>", "Loan portfolio performance (DPD, overdue trend, tenor, default rate)", badge("High"), "fct_loans, fct_installments → mart_loan_performance, mart_portfolio_snapshot", "Daily refresh, reconciles to source"],
+        ["<strong>BR-05</strong>", "Collections analytics — DPD buckets, <strong>recovery rate</strong>, overdue trend", badge("High"), "fct_collections → mart_collections; fct_installments → mart_portfolio_snapshot", "Recovery rate tracked weekly"],
         ["<strong>BR-06</strong>", "Risk migration — every band change, incl. direct jumps (High→Low, Low→High)", badge("High"), "int_customer_risk_changes → mart_risk_migration", "Transitions counted monthly"],
         ["<strong>BR-07</strong>", "Credit-limit history — every limit change with effective dates", badge("Medium"), "dim_limit_history (SCD2 from limit events)", "Zero missed limit events"],
         ["<strong>BR-08</strong>", "Pipeline reliability and freshness monitoring", badge("Medium"), "dbt tests + source freshness + Airflow alerts", "Success &gt;95%, freshness &lt;24h"],
@@ -291,7 +297,7 @@ s09 = section(9, "dbt Model Lineage &amp; Structure", "How every Bronze source r
         ["snapshots", "snapshot", "silver", "customer_history_snapshot"],
         ["silver", "table / incremental", "silver", "dim_customer_history, dim_limit_history, fct_loans, fct_installments, fct_collections; int_customer_backfill (ephemeral)"],
         ["seeds", "seed", "silver", "dim_date, risk_band_rules"],
-        ["marts (phase 7)", "table", "gold", "mart_customer360, mart_loan_performance, mart_collections, mart_risk_migration; int_customer_risk_changes (ephemeral)"],
+        ["marts (phase 7)", "table", "gold", "mart_customer360, mart_loan_performance, mart_collections, mart_risk_migration, mart_portfolio_snapshot; int_customer_risk_changes (ephemeral)"],
     ]))
 
 s10 = section(10, "Airflow DAG — Orchestration Design", "One DAG, in dependency order; Airflow is the only orchestrator.",
@@ -419,22 +425,27 @@ s13 = section(13, "Data Marts &amp; Semantic Model", "The Gold layer (phase 7) a
       <li><strong>Risk band</strong>: delivered by the source system (rule: LOW ≥ 680, MEDIUM 580–679, HIGH &lt; 580); a dbt warning test checks the band matches the score.</li></ul></div>
     <div class="card"><h4>🧩 Semantic model (Power BI, Import)</h4><ul style="padding-left:18px">
       <li><strong>Built (phase 9)</strong>: <code>powerbi/FinTech360.pbip</code>, generated as text (TMDL model + PBIR report) by <code>powerbi/build_model.py</code> / <code>build_report.py</code></li>
-      <li>Tables (10): Date (marked as date table), Segment, Customer (mart_customer360), the three other marts, and Customer History, Limit History, Loans, Installments from Silver for the Customer 360 page</li>
-      <li>Relationships (13): single-direction one-to-many — Segment → Customer and the segment marts; Customer → histories, Loans, Installments; Date → every fact. Installments relate to Customer, not Loans, so Date never has two filter paths</li>
-      <li>Measures (22 DAX): Total Customers, Total Portfolio, Total Overdue, Overdue %, Recovery Rate, Default Rate, NPL Ratio, On-time Rate, Avg Utilization %, Migrations worsened / improved, …</li>
+      <li>Tables (11): Date (marked as date table), Segment, Customer (mart_customer360), the four other marts, and Customer History, Limit History, Loans, Installments from Silver for the Customer 360 page</li>
+      <li>Relationships (15): single-direction one-to-many — Segment → Customer and the segment marts; Customer → histories, Loans, Installments; Date → every fact. Installments relate to Customer, not Loans, so Date never has two filter paths</li>
+      <li>Measures (25 DAX): Total Customers, Total Portfolio, Total Overdue, Overdue %, Recovery Rate, Default Rate, NPL Ratio, On-time Rate, Avg Utilization %, Migrations worsened / improved, Arrears (a balance: the last snapshot date of the period, never a sum of month ends), …</li>
       <li>Row-level security: one role per segment (Mass, Affluent, Premium, SME Owner); Import mode, no DirectQuery</li>
       <li>Verified in Power BI Desktop: every measure = the Gold number in DuckDB; role "Segment Mass" sees only its 61,851 customers</li></ul></div></div>
+  <div class="alert alert-info"><div class="alert-icon">📈</div><div class="alert-text"><strong>mart_portfolio_snapshot</strong> (BR-04/05 overdue trend):
+    one row per month end (and the extract date) × segment × product × DPD bucket — installments_in_arrears, loans_in_arrears, arrears_amount.
+    An installment is in arrears on date d when it was due before d and not paid by d (a partial payment counts from its paid date);
+    a written-off loan leaves the book on oldest unpaid due date + 180 days. 6,796 rows, 70 dates; arrears 5.7 M (Dec 2021) → 246.4 M
+    (22 Nov 2026) = the open book's overdue on the extract date (the 0.14 M left are installments due that very day).</div></div>
   <h3>13.2 — Risk migration design</h3>""" + fig(10, "Risk migration: all six transitions are supported; the data has five (LOW→HIGH: 0 rows)"), brk=True)
 
 s14 = section(14, "Reporting Layer — Power BI", "The four Power BI dashboards (phase 9, built) and the departmental dashboard prototype.", """
 """ + shot("executive", "Dashboard 1 — Executive Summary: KPI cards, portfolio by segment, customers by risk band, disbursement by cohort year, overdue % by segment")
   + shot("customer360", "Dashboard 2 — Customer 360: pick one customer in the slicer; risk history (SCD2 versions), limit history, loans and installments (all customers when nothing is selected)")
-  + shot("collections", "Dashboard 3 — Collections Analytics: recovery rate and amount due by DPD bucket, recovered by week, overdue installments by due year")
+  + shot("collections", "Dashboard 3 — Collections Analytics: recovery rate and amount due by DPD bucket, recovered by week, portfolio arrears at month end (all and 90+ days)")
   + shot("risk", "Dashboard 4 — Risk Analytics: migrations by transition, worsened vs improved by year, default rate by product, default rate and NPL ratio by segment") + """
   <div class="alert alert-info"><div class="alert-icon">🔄</div><div class="alert-text"><strong>Mode:</strong> Import. On Azure the DAG's last data task
   calls the Power BI REST API to refresh the dataset after Gold passes its tests, so the dashboards always show a fully tested load. Locally
   (phase 8/9) the same task re-exports the model's Parquet files from the tested Gold, and Refresh in Power BI Desktop loads them.
-  The "overdue trend" uses overdue installments by due year until a daily portfolio snapshot exists (BR-04/05).</div></div>
+  The overdue trend (BR-04/05) comes from mart_portfolio_snapshot: arrears of the open book as of every month end.</div></div>
   <h3>14.1 — Departmental dashboard prototype (built)</h3>""" + table(["Aspect", "Implementation"], [
         ["Tool", "Streamlit on the Silver layer (local, 127.0.0.1) — the same measures as the semantic model; kept for departments (Arabic, own accounts) beside the Power BI dashboards"],
         ["Pages", "Executive · Customer 360 · Lending · Collections · Risk · Retail & payments · Data quality · Users & permissions"],
@@ -458,6 +469,7 @@ s15 = section(15, "Source-to-Target Mapping", "Lineage from source columns to ta
         ["Silver", "fct_loans + fct_installments", "loan state, payments", "DPD, overdue, default rate by cohort", "<strong>mart_loan_performance</strong>", GOLD_B],
         ["Silver", "fct_collections", "bucket, amount_due, recovered_amount", "Recovery rate by bucket/week", "<strong>mart_collections</strong>", GOLD_B],
         ["Silver", "dim_customer_history", "risk_band per version", "LAG over versions → from/to, direction, steps", "<strong>mart_risk_migration</strong>", GOLD_B],
+        ["Silver", "fct_installments + fct_loans", "due / paid dates, amounts, write-off", "Unpaid as of each month end, open book", "<strong>mart_portfolio_snapshot</strong>", GOLD_B],
     ]), brk=True)
 
 s16 = section(16, "Project Roadmap", "12 phases over 12 weeks; testing runs alongside development.",
@@ -540,7 +552,7 @@ PRINT_CSS = """
 def build():
     v10 = V10.read_text(encoding="utf-8")
     head = v10[: v10.index("</style>")]
-    head = re.sub(r"<title>.*?</title>", "<title>FinTech Customer 360 Lakehouse Platform — Architecture Document v1.4</title>", head)
+    head = re.sub(r"<title>.*?</title>", "<title>FinTech Customer 360 Lakehouse Platform — Architecture Document v1.5</title>", head)
     head = re.sub(r"/\* ── PRINT ── \*/.*?\n  \}\n", "/* ── PRINT: see v1.1 rules at the end ── */\n", head, flags=re.S)
     body = "".join([s01, s02, s03, s04, s05, s06, s07, s08, s09, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19])
     html = (head + PRINT_CSS + "</style>\n</head>\n<body>\n" + cover + '\n<div class="container">\n' + toc + body + footer +

@@ -44,7 +44,10 @@ TABLES = {
                         "installment_amount_due, installment_amount_paid from gold.mart_loan_performance",
     "Collections": "select week_start_sk, week_start, bucket, bucket_order, action, segment, actions_count, loans_count, "
                    "customers_count, amount_due, recovered_amount, avg_dpd_at_action from gold.mart_collections",
-    "Risk Migration": "select migration_id, customer_id, from_risk, to_risk, transition, from_credit_score, to_credit_score, "
+    "Portfolio Snapshot": "select snapshot_date_sk::bigint as snapshot_date_sk, snapshot_date, segment, product_type, bucket, "
+                          "bucket_order, installments_in_arrears, loans_in_arrears, arrears_amount "
+                          "from gold.mart_portfolio_snapshot",
+    "Risk Migration":"select migration_id, customer_id, from_risk, to_risk, transition, from_credit_score, to_credit_score, "
                       "segment, migration_date, migration_date_sk, direction, steps, is_direct_jump "
                       "from gold.mart_risk_migration",
 }

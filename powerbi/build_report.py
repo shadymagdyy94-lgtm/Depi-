@@ -106,9 +106,8 @@ PAGES = [
                {"Category": ["Collections.bucket"], "Y": ["Recovery Rate"]}, sort=("Collections.bucket", "Ascending")),
         visual(p, 11, "clusteredColumnChart", 650, 195, 610, 250, "Amount due by DPD bucket",
                {"Category": ["Collections.bucket"], "Y": ["Collections Due"]}, sort=("Collections.bucket", "Ascending")),
-        visual(p, 12, "lineChart", 20, 460, 610, 245, "Recovered by week", {"Category": ["Collections.week_start"], "Y": ["Recovered"]}),
-        visual(p, 13, "lineChart", 650, 460, 610, 245, "Overdue installments by due year",
-               {"Category": ["Date.year"], "Y": ["Installments Overdue Amount"]}),
+        visual(p, 12, "lineChart", 20, 460, 610, 245, "Recovered by week", {"Category": ["Collections.week_start"], "Y": ["Recovered"]}),        visual(p, 13, "lineChart", 650, 460, 610, 245, "Portfolio arrears at month end (open book)",
+               {"Category": ["Portfolio Snapshot.snapshot_date"], "Y": ["Arrears", "Arrears 90+"]}),
     ]),
     ("Risk Analytics", lambda p: [
         visual(p, 90, "slicer", 20, 10, 300, 52, "Segment", {"Values": ["Segment.segment"]}),

@@ -1,0 +1,5 @@
+EVALUATE ROW("Arrears", [Arrears], "Arrears90", [Arrears 90+], "Arrears90Pct", [Arrears 90+ %])
+----
+EVALUATE SUMMARIZECOLUMNS('Date'[year], "Arrears", [Arrears])
+----
+EVALUATE SUMMARIZECOLUMNS(Segment[segment], "Arrears", [Arrears])

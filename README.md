@@ -165,6 +165,7 @@ cd dbt
 | mart_loan_performance | disbursement month x product x segment | 1,641 | default rate 6.07%, NPL ratio 1.51%, on-time rate, DPD |
 | mart_collections | week (Monday) x DPD bucket x action x segment | 1,422 | recovery_rate = sum(recovered) / sum(due) = 11.17% overall |
 | mart_risk_migration | one row per risk-band change | 150,148 | from/to, direction, steps, is_direct_jump (int_customer_risk_changes, ephemeral) |
+| mart_portfolio_snapshot | month end (+ extract date) x segment x product x DPD bucket | 6,796 | arrears of the open book over time (BR-04/05, added 2026-12-03) |
 * Segment = the customer's point-in-time segment (version on the fact date) -> default analysis by segment and RLS.
 * Week = Monday on every engine (macro `week_start`; dbt.date_trunc('week') on T-SQL put Sundays in the next week).
 * Tests: generic (keys, ranges, accepted values, relationships to dim_customer_history / dim_date) + `tag:gold` singular
@@ -177,8 +178,7 @@ cd dbt
   logged "superseded"). limits 202,566 events (was 220,018); utilization median 45%, p90 74%, max 91%, 0 above 100%.
 * Risk migrations on the data: MEDIUM→LOW 77,645 · LOW→MEDIUM 63,482 · HIGH→MEDIUM 6,071 · MEDIUM→HIGH 2,912 · HIGH→LOW 38 ·
   LOW→HIGH 0 (supported; the generated history has no score ≥ 680 followed directly by < 580).
-* Open: BR-04/05 "overdue trend" needs a time series (daily portfolio snapshot) — phase 9 design; doc v1.2 still shows
-  the old limits numbers, DECIMAL(7,2) for utilization (code uses 9,2) and "all six transitions" -> next doc build.
+* BR-04/05 "overdue trend": done 2026-12-03 with mart_portfolio_snapshot (see the Power BI section below).
 * Full run 2026-11-30: dbt build 123/123 + mart/gold tests 36/36, pytest 142 passed.
 
 ## Airflow on this PC (phase 8, 2026-12-03) — `airflow/`
@@ -219,16 +219,24 @@ powerbi\BUILD_POWERBI.bat        export Gold -> powerbi\data\*.parquet, write th
 * Import mode: every table reads its Parquet file through the `DataFolder` parameter (this PC's `powerbi\data`). The DAG's
   `refresh_powerbi` task re-exports them locally after Gold passed its tests; on Azure it refreshes the Power BI service.
 * Model (doc §13): Date (date table), Segment, Customer (mart_customer360), Customer History, Limit History, Loans,
-  Installments, Loan Performance, Collections, Risk Migration — 13 single-direction one-to-many relationships (Installments
-  relate to Customer, not Loans, to avoid two filter paths from Date). 22 DAX measures (Total Customers, Total Portfolio,
-  Total Overdue, Overdue %, Recovery Rate, Default Rate, NPL Ratio, Avg Utilization %, Migrations worsened / improved, ...).
+  Installments, Loan Performance, Collections, Portfolio Snapshot, Risk Migration — 15 single-direction one-to-many
+  relationships (Installments relate to Customer, not Loans, to avoid two filter paths from Date). 25 DAX measures (Total
+  Customers, Total Portfolio, Total Overdue, Overdue %, Recovery Rate, Default Rate, NPL Ratio, Avg Utilization %,
+  Migrations worsened / improved, Arrears / Arrears 90+ ...).
   RLS: one role per segment (Mass, Affluent, Premium, SME Owner) on the Segment table. No phone / e-mail / national id.
 * Report (doc §14): Executive Summary · Customer 360 · Collections Analytics · Risk Analytics — 39 visuals.
 * Tests (`tests/test_powerbi.py`): TMDL columns = Parquet columns and types; every relationship key unique on the one side
   and without orphans; measures computed on the exported data = Gold; every field the report uses exists; every report
   file validates against Microsoft's PBIR JSON schemas (vendored in `powerbi/schemas`, MIT); the TMDL parses with
   Microsoft's TOM library (`powerbi/tools/tmdl_check`, needs the .NET SDK, skipped otherwise).
-* "Overdue trend" (BR-04/05) uses overdue installments by due year until a daily portfolio snapshot exists.
+* Overdue trend (BR-04/05): Gold `mart_portfolio_snapshot` = arrears of the open book as of every month end + the extract
+  date x segment x product x DPD bucket, rebuilt from the installment schedule (in arrears on d = due before d and not
+  paid by d; a partial payment counts from its paid date). Written-off loans leave the book on oldest unpaid due date + 180
+  days (the source rule Written Off = dpd >= 180) — otherwise 841 M of written-off schedule would stay in the trend forever.
+  6,796 rows, 70 dates; 5.7 M (Dec 2021) -> 246.4 M (22 Nov 2026) = the open book's overdue (246.57 M; the 0.14 M gap is
+  installments due on the extract day itself). Test `assert_gold_portfolio_snapshot_reconciles`; checked against an
+  independently written query on 3 past dates. Power BI measure `Arrears` is semi-additive (last snapshot of the period):
+  by year it shows each December, by segment it adds up to the total, RLS "Segment Mass" sees 149.2 M.
 * Verified in Power BI Desktop 2026-12-03 (its own engine, `powerbi/tools/dax_check`): the project opens without errors,
   Refresh loads all 10 tables with the exported row counts, every one of the 22 measures equals the same number computed
   in DuckDB (100,000 customers · portfolio 21.14 bn · Overdue 1.17% · Recovery 11.17% · Default 6.07% · NPL 1.51% ·

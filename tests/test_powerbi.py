@@ -71,6 +71,8 @@ def test_measures_equal_gold(con):
         "recovery": wh.execute("select sum(recovered_amount) / sum(amount_due) from gold.mart_collections").fetchone()[0],
         "default": wh.execute("select 1.0 * sum(is_default) / count(*) from silver.fct_loans").fetchone()[0],
         "migrations": wh.execute("select count(*) from gold.mart_risk_migration").fetchone()[0],
+        "arrears_last": wh.execute("select sum(arrears_amount) from gold.mart_portfolio_snapshot where snapshot_date = "
+                                   "(select max(snapshot_date) from gold.mart_portfolio_snapshot)").fetchone()[0],
     }
     wh.close()
     pbi = {
@@ -80,6 +82,9 @@ def test_measures_equal_gold(con):
         "recovery": con.execute('select sum(recovered_amount) / sum(amount_due) from "Collections"').fetchone()[0],
         "default": con.execute('select 1.0 * sum(defaulted_loans) / sum(loans_disbursed) from "Loan Performance"').fetchone()[0],
         "migrations": con.execute('select count(*) from "Risk Migration"').fetchone()[0],
+        # the Arrears measure takes the last snapshot date, never the sum of month ends
+        "arrears_last": con.execute('select sum(arrears_amount) from "Portfolio Snapshot" where snapshot_date = '
+                                    '(select max(snapshot_date) from "Portfolio Snapshot")').fetchone()[0],
     }
     for k in gold:
         assert float(pbi[k]) == pytest.approx(float(gold[k]), rel=1e-9), k

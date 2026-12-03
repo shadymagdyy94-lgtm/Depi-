@@ -20,14 +20,14 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Date"
+                      "Entity": "Portfolio Snapshot"
                     }
                   },
-                  "Property": "year"
+                  "Property": "snapshot_date"
                 }
               },
-              "queryRef": "Date.year",
-              "nativeQueryRef": "year"
+              "queryRef": "Portfolio Snapshot.snapshot_date",
+              "nativeQueryRef": "snapshot_date"
             }
           ]
         },
@@ -38,14 +38,28 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Installments"
+                      "Entity": "Portfolio Snapshot"
                     }
                   },
-                  "Property": "Installments Overdue Amount"
+                  "Property": "Arrears"
                 }
               },
-              "queryRef": "Installments.Installments Overdue Amount",
-              "nativeQueryRef": "Installments Overdue Amount"
+              "queryRef": "Portfolio Snapshot.Arrears",
+              "nativeQueryRef": "Arrears"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Portfolio Snapshot"
+                    }
+                  },
+                  "Property": "Arrears 90+"
+                }
+              },
+              "queryRef": "Portfolio Snapshot.Arrears 90+",
+              "nativeQueryRef": "Arrears 90+"
             }
           ]
         }
@@ -66,7 +80,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Overdue installments by due year'"
+                  "Value": "'Portfolio arrears at month end (open book)'"
                 }
               }
             },

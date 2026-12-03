@@ -14,6 +14,10 @@ relationship bb34bc84-2ba1-53e6-861b-fa7a3696b77a
 	fromColumn: 'Risk Migration'.segment
 	toColumn: Segment.segment
 
+relationship 0ca237f0-46a3-5698-8718-f8e93687466a
+	fromColumn: 'Portfolio Snapshot'.segment
+	toColumn: Segment.segment
+
 relationship da45db46-92d2-5154-8587-251eb82bb049
 	fromColumn: 'Customer History'.customer_id
 	toColumn: Customer.customer_id
@@ -48,4 +52,8 @@ relationship 458a53d2-0ba6-58ee-92de-2faf91e55b62
 
 relationship 773cdb56-e6ca-5010-a080-596885c0da6b
 	fromColumn: 'Risk Migration'.migration_date_sk
+	toColumn: Date.date_sk
+
+relationship b1f22840-1640-5ef3-8857-8b21be5f652b
+	fromColumn: 'Portfolio Snapshot'.snapshot_date_sk
 	toColumn: Date.date_sk

@@ -10,9 +10,10 @@ Phase 9 — writes the Power BI project (PBIP) of the FinTech Customer 360 seman
 
 Import mode: every table reads its Parquet file through the DataFolder parameter (this PC's powerbi/data folder; change
 it in Desktop: Transform data > Edit parameters). Star schema, single-direction one-to-many relationships:
-  Segment -> Customer, Loan Performance, Collections, Risk Migration      (RLS: one role per segment)
+  Segment -> Customer, Loan Performance, Collections, Portfolio Snapshot, Risk Migration   (RLS: one role per segment)
   Customer -> Customer History, Limit History, Loans, Installments
-  Date -> Loans (disbursement), Installments (due), Loan Performance (cohort), Collections (week), Risk Migration
+  Date -> Loans (disbursement), Installments (due), Loan Performance (cohort), Collections (week), Portfolio Snapshot,
+          Risk Migration
 Installments relate to Customer, not to Loans: Date -> Loans -> Installments plus Date -> Installments would be two
 filter paths (ambiguous). GUIDs are uuid5 of the object name, so a rebuild changes only what really changed.
 """
@@ -32,7 +33,7 @@ RPT = PBI / f"{NAME}.Report"
 NS = uuid.UUID("6f1c3a52-9d1e-4b7a-8a3e-2f0c5d9b7e11")
 
 TABLES = ["Date", "Segment", "Customer", "Customer History", "Limit History", "Loans", "Installments",
-          "Loan Performance", "Collections", "Risk Migration"]
+          "Loan Performance", "Collections", "Portfolio Snapshot", "Risk Migration"]
 SEGMENTS = ["Mass", "Affluent", "Premium", "SME Owner"]
 
 # (from table, from column, to table, to column) — "to" is the one side
@@ -41,6 +42,7 @@ RELATIONSHIPS = [
     ("Loan Performance", "segment", "Segment", "segment"),
     ("Collections", "segment", "Segment", "segment"),
     ("Risk Migration", "segment", "Segment", "segment"),
+    ("Portfolio Snapshot", "segment", "Segment", "segment"),
     ("Customer History", "customer_id", "Customer", "customer_id"),
     ("Limit History", "customer_id", "Customer", "customer_id"),
     ("Loans", "customer_id", "Customer", "customer_id"),
@@ -50,6 +52,7 @@ RELATIONSHIPS = [
     ("Loan Performance", "cohort_month_sk", "Date", "date_sk"),
     ("Collections", "week_start_sk", "Date", "date_sk"),
     ("Risk Migration", "migration_date_sk", "Date", "date_sk"),
+    ("Portfolio Snapshot", "snapshot_date_sk", "Date", "date_sk"),
 ]
 
 PCT, MONEY, COUNT = "0.00%", "#,0", "#,0"
@@ -84,6 +87,13 @@ MEASURES = {
         ("Migrations Improved", "CALCULATE ( [Migrations], 'Risk Migration'[direction] = \"Improved\" )", COUNT),
         ("Net Migration", "[Migrations Improved] - [Migrations Worsened]", COUNT),
     ],
+    # arrears are a balance: over a period take the last snapshot date in it, never the sum of month ends
+    "Portfolio Snapshot": [
+        ("Arrears", "VAR d = CALCULATE ( MAX ( 'Portfolio Snapshot'[snapshot_date] ) ) RETURN "
+                    "CALCULATE ( SUM ( 'Portfolio Snapshot'[arrears_amount] ), 'Portfolio Snapshot'[snapshot_date] = d )", MONEY),
+        ("Arrears 90+", "CALCULATE ( [Arrears], 'Portfolio Snapshot'[bucket_order] >= 4 )", MONEY),
+        ("Arrears 90+ %", "DIVIDE ( [Arrears 90+], [Arrears] )", PCT),
+    ],
     "Installments": [
         ("Installments Overdue Amount",
          "SUMX ( FILTER ( Installments, Installments[status] IN { \"Overdue\", \"Partially Paid\" } ), "
@@ -91,7 +101,8 @@ MEASURES = {
     ],
 }
 
-SORT_BY = {("Date", "month_name"): "month", ("Date", "day_name"): "day_of_week", ("Collections", "bucket"): "bucket_order"}
+SORT_BY = {("Date", "month_name"): "month", ("Date", "day_name"): "day_of_week", ("Collections", "bucket"): "bucket_order",
+           ("Portfolio Snapshot", "bucket"): "bucket_order"}
 DUCK_TO_TMDL = {"VARCHAR": "string", "BIGINT": "int64", "INTEGER": "int64", "DATE": "dateTime", "TIMESTAMP": "dateTime",
                 "DOUBLE": "double", "BOOLEAN": "boolean"}
 

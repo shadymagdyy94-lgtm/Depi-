@@ -63,6 +63,22 @@ models:
       - name: recovery_rate
         data_tests:
           - dbt_utils.accepted_range: {min_value: 0, max_value: 1}
+  - name: mart_portfolio_snapshot
+    description: Arrears as of every month end + the extract date x segment x product x DPD bucket (BR-04/05 overdue trend), rebuilt from the installment schedule.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns: {combination_of_columns: [snapshot_date_sk, segment, product_type, bucket]}
+    columns:
+      - name: snapshot_date_sk
+        data_tests:
+          - not_null
+          - relationships: {to: ref('dim_date'), field: date_sk}
+      - name: bucket
+        data_tests:
+          - accepted_values: {values: ['1-30', '31-60', '61-90', '91-180', '180+']}
+      - name: arrears_amount
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range: {min_value: 0, inclusive: false}
   - name: mart_risk_migration
     description: One row per risk-band change between consecutive customer versions (BR-06); supports all six transitions (LOW->HIGH does not occur in the generated history).
     columns:

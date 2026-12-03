@@ -1,0 +1,104 @@
+table 'Portfolio Snapshot'
+	lineageTag: 709dbf07-c55b-5ab8-a969-382ee7751456
+
+	measure Arrears = VAR d = CALCULATE ( MAX ( 'Portfolio Snapshot'[snapshot_date] ) ) RETURN CALCULATE ( SUM ( 'Portfolio Snapshot'[arrears_amount] ), 'Portfolio Snapshot'[snapshot_date] = d )
+		formatString: #,0
+		lineageTag: 450f6e17-291d-5ec9-8872-b255d04ecae3
+
+	measure 'Arrears 90+' = CALCULATE ( [Arrears], 'Portfolio Snapshot'[bucket_order] >= 4 )
+		formatString: #,0
+		lineageTag: 2b145a56-7ff4-5eed-ac0f-3805be75ae74
+
+	measure 'Arrears 90+ %' = DIVIDE ( [Arrears 90+], [Arrears] )
+		formatString: 0.00%
+		lineageTag: 05ccfd9c-f584-582d-a14d-cfecc6899524
+
+	column snapshot_date_sk
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 642f9b0e-f2c5-510c-8cca-7758280eee95
+		summarizeBy: none
+		sourceColumn: snapshot_date_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column snapshot_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 05b8689e-b70e-5723-9972-46709250540e
+		summarizeBy: none
+		sourceColumn: snapshot_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column segment
+		dataType: string
+		lineageTag: dfb05337-d3cf-533f-9307-b13474ff7819
+		summarizeBy: none
+		sourceColumn: segment
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_type
+		dataType: string
+		lineageTag: fd526647-d7d1-51c4-b5ac-c497825fc431
+		summarizeBy: none
+		sourceColumn: product_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column bucket
+		dataType: string
+		lineageTag: c360ba83-3a85-5893-a316-fb64c9631ce7
+		summarizeBy: none
+		sourceColumn: bucket
+		sortByColumn: bucket_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column bucket_order
+		dataType: int64
+		formatString: 0
+		lineageTag: 01ef4d71-cad7-5e7d-9e2a-e9567de2899e
+		summarizeBy: none
+		sourceColumn: bucket_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column installments_in_arrears
+		dataType: int64
+		formatString: 0
+		lineageTag: ca52f054-88e9-5722-8229-1c7454444764
+		summarizeBy: sum
+		sourceColumn: installments_in_arrears
+
+		annotation SummarizationSetBy = Automatic
+
+	column loans_in_arrears
+		dataType: int64
+		formatString: 0
+		lineageTag: b20bab0a-07e6-5f4a-82f0-a689d79e32a4
+		summarizeBy: none
+		sourceColumn: loans_in_arrears
+
+		annotation SummarizationSetBy = Automatic
+
+	column arrears_amount
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 0dcf1a05-13bd-58ab-8ef7-8c2f4cb20df1
+		summarizeBy: sum
+		sourceColumn: arrears_amount
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Portfolio Snapshot' = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(DataFolder & "\Portfolio Snapshot.parquet"))
+				in
+				    Source
+
+	annotation PBI_ResultType = Table
