@@ -47,7 +47,7 @@ python -m venv .venv
 2. **Data Generation — done** (this folder)
 3. **Warehouse setup — done (local) / ready (Azure)**: `data/sql/synapse_bronze.sql` (Synapse **Dedicated** SQL Pool: PolyBase external tables over ADLS + schemas bronze/silver/gold),
    local stand-in `warehouse/fintech.duckdb`. (`snowflake_bronze_ddl.sql` kept as the Snowflake alternative.)
-4. **Bronze layer — done** (see below) · 5. **dbt snapshots (SCD2) — done** · 6. **Silver — done** (see below) · 7. **Gold marts — done** (see below) · 8. Airflow · 9. Power BI · 10. Tests · 11. Docs
+4. **Bronze layer — done** (see below) · 5. **dbt snapshots (SCD2) — done** · 6. **Silver — done** (see below) · 7. **Gold marts — done** (see below) · 8. **Airflow — done locally** (see below) · 9. Power BI · 10. Tests · 11. Docs
 
 ## Bronze layer (phase 4)
 ```
@@ -180,3 +180,30 @@ cd dbt
 * Open: BR-04/05 "overdue trend" needs a time series (daily portfolio snapshot) — phase 9 design; doc v1.2 still shows
   the old limits numbers, DECIMAL(7,2) for utilization (code uses 9,2) and "all six transitions" -> next doc build.
 * Full run 2026-11-30: dbt build 123/123 + mart/gold tests 36/36, pytest 142 passed.
+
+## Airflow on this PC (phase 8, 2026-12-03) — `airflow/`
+```
+airflow\RUN_AIRFLOW.bat test 2026-11-22     run the whole DAG for one day, no UI
+airflow\RUN_AIRFLOW.bat                     Airflow UI -> http://localhost:8080 (user admin, password printed)
+airflow\RUN_AIRFLOW.bat stop                stop it
+```
+* Needs Docker Desktop. Close the dashboard first (DuckDB allows one writer).
+* `airflow/docker/`: image `apache/airflow:2.10.5-python3.12` + `/opt/dbt-venv` with the project's pinned dbt / duckdb /
+  pandas (dbt clashes with Airflow's constraints). The project is mounted at `/opt/fintech` (the Azure path), the UI is
+  bound to 127.0.0.1, Airflow state is sqlite in the `airflow-home` volume.
+* `FINTECH_ENV=local`: the same 11 tasks in the same order; dbt target `local` (DuckDB); ADLS upload and the Synapse pool
+  resume/pause log "skipped (local)". Azure stays the default (tests/test_dag.py checks both).
+* Daily contract: `landing/<ds>/` with the 9 CSV files + `_SUCCESS` (the FileSensor waits for it). Bronze is append-only:
+  re-running a day that is already loaded logs `skipped_exists` for every table.
+* Source freshness runs only for a run that is due now (within the 26 h `error_after` SLA of its data interval end). A
+  replay / backfill of a past day logs "source freshness: skipped (replay of <ds>)" — its ingestion_time is old by
+  definition and would always be STALE.
+* Paths are per machine: the container rewrites the bronze views with `/opt/fintech` paths, so RUN_AIRFLOW.bat runs
+  `ingest_bronze.py --views-only` after `test` and `stop` to point them back at this PC (dashboard + Windows dbt/pytest
+  read them). The Bronze row-for-row check re-roots the Windows source paths of the load log inside the container.
+* Fresh Docker volume fixes: `/opt/airflow/state` is created in the image owned by airflow (a root-owned volume ->
+  "unable to open database file"), and `fs_default` comes from `AIRFLOW_CONN_FS_DEFAULT` (`airflow db migrate` creates
+  no default connections).
+* Verified 2026-12-03: `RUN_AIRFLOW.bat test 2026-11-22` -> 11/11 tasks success (gold: 4/4 marts, 36/36 tests);
+  Gold unchanged: 100,000 customers, NPL ratio 0.015113, recovery rate 0.111725, 150,148 risk migrations. pytest 151
+  passed, 1 skipped (account test, environment-dependent).

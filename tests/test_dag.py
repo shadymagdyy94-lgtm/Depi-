@@ -107,3 +107,25 @@ def test_gold_reconciliation_runs_after_marts_not_in_silver():
     gold = TASKS["dbt_build_gold"].kw["bash_command"]
     assert "--exclude tag:gold" in silver
     assert gold.index("run --select marts") < gold.index("test --select marts tag:gold")
+
+
+def test_freshness_only_for_a_run_that_is_due_now():
+    # 2026-12-03: a replay / backfill of a past day would always be STALE (its ingestion_time is old) -> skip it
+    import re
+    m = load()
+    cmd = TASKS["dbt_source_freshness"].kw["bash_command"]
+    assert "data_interval_end.int_timestamp" in cmd and "skipped (replay" in cmd and "source freshness; fi" in cmd
+    sla = re.search(r"error_after: \{count: (\d+), period: hour\}",
+                    (DAG_FILE.parents[2] / "dbt" / "models" / "sources.yml").read_text(encoding="utf-8"))
+    assert m.FRESH_SLA == int(sla.group(1)) * 3600 and f"-gt {m.FRESH_SLA}" in cmd
+
+
+def test_local_mode_same_tasks_duckdb_and_no_azure(monkeypatch):
+    # phase 8: FINTECH_ENV=local runs the same DAG in Docker on the DuckDB warehouse; Azure-only steps are skipped
+    monkeypatch.setenv("FINTECH_ENV", "local")
+    load()
+    assert chain()[0] == "wait_for_extract" and len(chain()) == 11
+    for t in ("dbt_source_freshness", "dbt_build_staging", "dbt_snapshot", "dbt_build_silver", "dbt_build_gold"):
+        assert "DBT_TARGET=local" in TASKS[t].kw["bash_command"], t
+    assert "upload_adls" not in TASKS["ingest_bronze"].kw["bash_command"]
+    assert "az synapse" not in TASKS["resume_sql_pool"].kw["bash_command"] + TASKS["pause_sql_pool"].kw["bash_command"]

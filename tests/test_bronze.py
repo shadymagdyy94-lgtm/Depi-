@@ -54,6 +54,17 @@ def loads():
         return list(csv.DictReader(f))
 
 
+def source_of(r):
+    """The load log keeps the absolute path of the PC that loaded it (E:\\... on Windows); inside the Airflow container
+    the project is /opt/fintech, so a path under data/ or landing/ is re-rooted on this project folder."""
+    p = (r.get("source_path") or str(ROOT / "data" / "csv" / r["source_file"])).replace("\\", "/")
+    if not Path(p).exists():
+        for marker in ("/data/", "/landing/"):
+            if marker in p:
+                return (ROOT / p[p.index(marker) + 1:]).as_posix()
+    return p
+
+
 @pytest.mark.parametrize("table", list(TABLES))
 def test_row_count_matches_source(con, table):
     superseded = {r["batch_id"] for r in loads() if r["table"] == table and r["status"] == "superseded"}
@@ -73,7 +84,7 @@ def test_zero_transformation(con, table):
     superseded = {r["batch_id"] for r in loads() if r["table"] == table and r["status"] == "superseded"}
     for r in [r for r in loads() if r["table"] == table and r["status"] == "loaded"
               and r["batch_id"] not in superseded and (not only or r["extract_date"] == only)]:
-        src = Path(r.get("source_path") or ROOT / "data" / "csv" / r["source_file"]).as_posix()
+        src = source_of(r)
         csv_rel = (f"read_csv('{src}', header = true, columns = {{{types}}}, dateformat = '%Y-%m-%d', "
                    f"timestampformat = '%Y-%m-%d %H:%M:%S', nullstr = '', auto_detect = false)")
         part = f"(SELECT {names} FROM bronze.{table} WHERE extract_date = DATE '{r['extract_date']}')"

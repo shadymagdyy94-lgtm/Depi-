@@ -1,5 +1,6 @@
 """
-Builds docs/FinTech Customer 360 Lakehouse Platform — Architecture Document v1.2.html (+ .md, PDF via Edge).
+Builds docs/FinTech Customer 360 Lakehouse Platform — Architecture Document v1.3.html (+ .md, PDF via Edge).
+v1.3 = v1.2 + Gold marts built (phase 7), limits linked to loans, the DAG run end to end in local Docker (phase 8).
 v1.2 = v1.1 + the audit of 2026-11-29 (fixes, regenerated data, real numbers, dashboard prototype).
 v1.1 = v1.0 corrected after the technical review (2026-11-29): Dedicated SQL Pool, dbt snapshots as the only SCD2,
 DAG order, Import-mode Power BI, consistent tracked columns / freshness / naming, PII, semantic model, new diagrams.
@@ -17,8 +18,8 @@ import figures  # noqa: E402
 
 DOCS = HERE.parent
 V10 = DOCS / "FinTech Customer 360 Lakehouse Platform — Architecture Document.html"
-OUT = DOCS / "FinTech Customer 360 Lakehouse Platform — Architecture Document v1.2.html"
-PDF = DOCS / "DEPI FinTech Project - Architecture Document v1.2.pdf"
+OUT = DOCS / "FinTech Customer 360 Lakehouse Platform — Architecture Document v1.3.html"
+PDF = DOCS / "DEPI FinTech Project - Architecture Document v1.3.pdf"
 PROGRAM = "DEPI — Data Engineering Track"
 CLASS = "Academic — DEPI internal use"
 
@@ -60,7 +61,7 @@ cover = f"""
   <p class="subtitle">Architecture Design Document — C4 Model &amp; Technical Specification</p>
   <div class="cover-divider"></div>
   <div class="cover-meta">
-    <div class="cover-meta-item"><label>Document Version</label><p>v1.2 — revised after technical review and audit</p></div>
+    <div class="cover-meta-item"><label>Document Version</label><p>v1.3 — Gold built, Airflow run locally (3 Dec 2026)</p></div>
     <div class="cover-meta-item"><label>Date</label><p>November 2026</p></div>
     <div class="cover-meta-item"><label>Classification</label><p>{CLASS}</p></div>
     <div class="cover-meta-item"><label>Program</label><p>{PROGRAM}</p></div>
@@ -85,7 +86,12 @@ TOC = ["Executive Summary", "Business Requirements & KPIs", "C4 Level 1 — Syst
 toc = ('<section><div class="section-header"><div class="section-num">Index</div><h2>Table of Contents</h2></div><div class="toc-grid">'
        + "".join(f'<div class="toc-item"><div class="toc-num">{i:02d}</div><span class="toc-title">{t.replace("&", "&amp;")}</span></div>'
                  for i, t in enumerate(TOC, 1)) + "</div>"
-       + '<div class="alert alert-info" style="margin-top:24px;"><div class="alert-icon">🔎</div><div class="alert-text"><strong>What changed in v1.2 (audit, 29 Nov 2026):</strong> '
+       + '<div class="alert alert-info" style="margin-top:24px;"><div class="alert-icon">🚀</div><div class="alert-text"><strong>What changed in v1.3 (3 Dec 2026):</strong> '
+         'the four Gold marts (§13) are built and reconciled to Silver (100,000 customers, NPL ratio 1.51%, recovery rate 11.17%, '
+         '150,148 risk migrations); credit limits are linked to loans (the line covers the open loans, 202,566 limit events, utilization '
+         'never above 100%, so limit_utilization_pct is DECIMAL(9,2)); the whole DAG (§10) runs end to end on this PC in Docker '
+         '(FINTECH_ENV=local, DuckDB) — 11/11 tasks; source freshness is skipped when a past day is replayed.</div></div>'
+       + '<div class="alert alert-info" style="margin-top:12px;"><div class="alert-icon">🔎</div><div class="alert-text"><strong>What changed in v1.2 (audit, 29 Nov 2026):</strong> '
          'the daily DAG works on a landing folder per day with a _SUCCESS marker and runs the days in order; snapshot versions start at the '
          'extract date and valid_to is derived over the whole history (no overlap possible); every customer has a history from the join date, '
          'so every fact is joined to the exact customer version (100%); credit-limit events are one per day; quarantine cascades from customers '
@@ -93,9 +99,10 @@ toc = ('<section><div class="section-header"><div class="section-num">Index</div
          'required secret; a Bronze file is only published after its row count matches; a departmental dashboard prototype (Arabic / English, '
          'roles, row-level security, password recovery) runs on Silver. Numbers in this document are the real results of the current data.</div></div>'
        + '<div class="alert alert-warn" style="margin-top:12px;"><div class="alert-icon">🚧</div><div class="alert-text"><strong>Build status:</strong> '
-         'Bronze, staging, SCD2 and Silver are built and tested locally (DuckDB stand-in for Synapse). The <strong>Gold marts (§13) are designed but not built yet '
-         '(phase 7)</strong> and <strong>Power BI (§14) is phase 9</strong>; the departmental dashboard prototype (§14.1) reads Silver meanwhile. '
-         'Nothing has run on Azure yet: the Synapse DDL, dbt-synapse and the DAG are written and tested offline only.</div></div>'
+         'Bronze, staging, SCD2, Silver and the <strong>Gold marts (§13)</strong> are built and tested locally (DuckDB stand-in for Synapse), and the '
+         '<strong>Airflow DAG (§10) runs end to end locally in Docker</strong>. <strong>Power BI (§14) is phase 9</strong>; the departmental dashboard '
+         'prototype (§14.1) reads Silver meanwhile. Nothing has run on Azure yet: the Synapse DDL, dbt-synapse and the Azure mode of the DAG are '
+         'written and tested offline only.</div></div>'
        + '<div class="alert alert-warn" style="margin-top:12px;"><div class="alert-icon">📝</div><div class="alert-text"><strong>What changed in v1.1:</strong> '
          'Silver and Gold moved to a Synapse <strong>Dedicated</strong> SQL Pool (the serverless pool cannot hold tables or run MERGE); '
          'SCD2 is implemented <strong>only</strong> with dbt snapshots (the hand-written MERGE was removed); the DAG now runs staging before the snapshot; '
@@ -173,7 +180,7 @@ models/staging/stg_*__rejected.sql <span class="cm"># quarantine: failing rows +
 snapshots/customer_history_snapshot.sql
 models/silver/dim_customer_history.sql, dim_limit_history.sql, fct_loans.sql,
               fct_installments.sql, fct_collections.sql, int_customer_risk_changes.sql
-models/marts/mart_customer360.sql, … (phase 7 — not built yet)
+models/marts/mart_customer360.sql, … (phase 7)
 seeds/dim_date.csv, seeds/risk_band_rules.csv
 macros/hash_pii.sql, date_sk.sql, safe_divide.sql, latest_extract.sql
 tests/assert_one_current_row_per_customer.sql"""), brk=True)
@@ -196,13 +203,13 @@ s07 = section(7, "Data Model — Dimensional Design (Star Schema)", "Silver is a
     fig(6, "Star schema: three facts, conformed dimensions, PIT range join for limits") + "<h3>7.1 — Key table specifications</h3>" + table(
     ["Table", "Type", "Layer", "Key Columns", "Rows (current data)", "Load Method"], [
         ["<strong>dim_customer_history</strong>", "SCD2 dimension", SILVER_B, "customer_sk (= dbt_scd_id), customer_id, valid_from, valid_to, is_current", "1,897,121 versions (100,000 current)", "dbt snapshot (check) + back-fill from customer_snapshots (every customer, from the join date)"],
-        ["<strong>dim_limit_history</strong>", "SCD2 dimension", SILVER_B, "limit_sk, customer_id, limit_type, credit_limit_egp, valid_from, valid_to", "161,041 (from 220,018 events)", "Built from limit events, one per customer + type + day: valid_to = next effective_date (LEAD)"],
+        ["<strong>dim_limit_history</strong>", "SCD2 dimension", SILVER_B, "limit_sk, customer_id, limit_type, credit_limit_egp, valid_from, valid_to", "202,566 (one per limit event)", "Built from limit events, one per customer + type + day: valid_to = next effective_date (LEAD)"],
         ["<strong>dim_date</strong>", "Static dimension", SILVER_B, "date_sk, full_date, year, quarter, month, week", "9,496 (2021-2046, longest loans mature 2046)", "dbt seed"],
         ["<strong>fct_loans</strong>", "Fact (accumulating)", SILVER_B, "loan_id, customer_sk, disbursement_date_sk, balance, dpd, status, is_open, is_pit_exact", "122,620", "Incremental, unique_key = loan_id, delete+insert (updates replace the row)"],
         ["<strong>fct_installments</strong>", "Fact (transaction)", SILVER_B, "installment_id, loan_id, customer_sk, due/paid date_sk, is_pit_exact", "2,239,164", "Incremental, unique_key = installment_id"],
         ["<strong>fct_collections</strong>", "Fact (transaction)", SILVER_B, "collection_id, loan_id, customer_sk, collection_date_sk, bucket, is_pit_exact", "40,637", "Incremental, unique_key = collection_id"],
-        ["<strong>mart_customer360</strong>", "Gold mart (phase 7)", GOLD_B, "customer_id, current risk, limit, exposure, overdue", "planned: 100,000", "Full refresh daily"],
-        ["<strong>mart_risk_migration</strong>", "Gold mart (phase 7)", GOLD_B, "customer_id, from_risk, to_risk, migration_date, direction, steps", "planned", "Full refresh daily"],
+        ["<strong>mart_customer360</strong>", "Gold mart (phase 7)", GOLD_B, "customer_id, current risk, limit, exposure, overdue", "100,000", "Full refresh daily"],
+        ["<strong>mart_risk_migration</strong>", "Gold mart (phase 7)", GOLD_B, "customer_id, from_risk, to_risk, migration_date, direction, steps", "150,148", "Full refresh daily"],
     ]) + """<div class="alert alert-info"><div class="alert-icon">🔑</div><div class="alert-text"><strong>Join rules:</strong> facts store the
     <code>customer_sk</code> of the customer version valid on the fact date (looked up once at load with <code>valid_from ≤ date &lt; valid_to</code>),
     so joins never fan out. <code>dim_limit_history</code> is not joined to facts on <code>customer_id</code>: marts use its current rows
@@ -270,7 +277,7 @@ s09 = section(9, "dbt Model Lineage &amp; Structure", "How every Bronze source r
         ["snapshots", "snapshot", "silver", "customer_history_snapshot"],
         ["silver", "table / incremental", "silver", "dim_customer_history, dim_limit_history, fct_loans, fct_installments, fct_collections; int_customer_backfill (ephemeral)"],
         ["seeds", "seed", "silver", "dim_date, risk_band_rules"],
-        ["marts (phase 7 — not built yet)", "table", "gold", "mart_customer360, mart_loan_performance, mart_collections, mart_risk_migration; int_customer_risk_changes (ephemeral)"],
+        ["marts (phase 7)", "table", "gold", "mart_customer360, mart_loan_performance, mart_collections, mart_risk_migration; int_customer_risk_changes (ephemeral)"],
     ]))
 
 s10 = section(10, "Airflow DAG — Orchestration Design", "One DAG, in dependency order; Airflow is the only orchestrator.",
@@ -280,14 +287,19 @@ s10 = section(10, "Airflow DAG — Orchestration Design", "One DAG, in dependenc
         ["ingest_bronze", "BashOperator (Python)", "bronze/ingest_bronze.py --extract-date {{ ds }} --source-dir landing/{{ ds }} → ADLS; a file is published only after its row count matches"],
         ["bronze_contract_checks", "BashOperator (pytest)", "Row counts, row-for-row equality with that day's files (BRONZE_TEST_EXTRACT_DATE), audit columns, keys, foreign keys"],
         ["resume_sql_pool / pause_sql_pool", "Azure Synapse operator", "Pay for the pool only while the DAG runs (pause uses trigger_rule=all_done)"],
-        ["dbt_source_freshness", "BashOperator", "dbt source freshness (warn 24 h, error 26 h)"],
+        ["dbt_source_freshness", "BashOperator", "dbt source freshness (warn 24 h, error 26 h) — only for a run that is due now; a replay / backfill of a past day logs \"skipped (replay)\" (its data is old by definition)"],
         ["dbt_build_staging → dbt_snapshot → dbt_build_silver → dbt_build_gold", "BashOperator (dbt)", "dbt seed first; every command gets --vars extract_date = {{ ds }} so staging reads exactly that day; run + test each layer; a failing test stops downstream"],
         ["refresh_powerbi", "airflow/scripts/refresh_powerbi.py (Power BI REST API)", "Import-mode refresh after Gold succeeds; logs \"not configured\" and exits 0 until Power BI exists, so it never stalls the DAG"],
     ]) + """<div class="alert alert-info"><div class="alert-icon">📅</div><div class="alert-text"><strong>Days run one at a time and in order</strong>
     (catchup, max_active_runs = 1, depends_on_past): staging reads the newest extract and the snapshot records that day's changes, so a skipped
     or parallel day would lose or reorder history. dbt runs with <code>DBT_TARGET=synapse</code>; each layer builds with
     <code>--indirect-selection cautious</code>. Ingestion skips a partition that already exists locally <em>or in ADLS</em>, so a retried
-    pod never duplicates Bronze; the pods share the project volume, so the Bronze checks see the lake.</div></div>""", brk=True)
+    pod never duplicates Bronze; the pods share the project volume, so the Bronze checks see the lake.</div></div>
+    <div class="alert alert-info"><div class="alert-icon">🐳</div><div class="alert-text"><strong>Local run (phase 8, verified 3 Dec 2026):</strong>
+    <code>airflow\\RUN_AIRFLOW.bat test 2026-11-22</code> runs the same DAG in Docker (Airflow 2.10.5 + a pinned dbt venv, project mounted at
+    <code>/opt/fintech</code>) with <code>FINTECH_ENV=local</code>: dbt target <code>local</code> (DuckDB); the ADLS upload and the pool resume /
+    pause log "skipped (local)". Result: 11/11 tasks successful, Gold numbers unchanged. <code>RUN_AIRFLOW.bat</code> without arguments opens
+    the Airflow UI on <code>localhost:8080</code>.</div></div>""", brk=True)
 
 s11 = section(11, "Azure Infrastructure, Security &amp; PII", "Services, sizing and how personal data is protected.",
     fig(9, "Azure resource group (Dev/Test), services and estimated monthly cost") + "<h3>11.1 — Azure services</h3>" + table(
@@ -369,7 +381,7 @@ s12 = section(12, "Data Quality Framework", "Checks at every layer — and what 
         ["nothing valid points at a quarantined row", "Referential", "stg_loans / installments / collections", "Block pipeline", badge("Critical")],
     ]), brk=True)
 
-s13 = section(13, "Data Marts &amp; Semantic Model", "Design of the Gold layer and the Power BI model (phase 7 / phase 9 — not built yet).", """
+s13 = section(13, "Data Marts &amp; Semantic Model", "The Gold layer (built, phase 7) and the Power BI model (phase 9 — not built yet).", """
   <h3>13.1 — mart_customer360 (primary deliverable)</h3>""" + table(["Column", "Type", "Definition"], [
         ["<code>customer_id</code>", "VARCHAR", "Natural key (one row per customer)"],
         ["<code>full_name</code>", "NVARCHAR", "Current name (masked for non-authorised roles)"],
@@ -379,7 +391,7 @@ s13 = section(13, "Data Marts &amp; Semantic Model", "Design of the Gold layer a
         ["<code>open_loans_count</code>", "INT", "Open book: Active - Current, Active - Overdue, Default (NPL)"],
         ["<code>total_exposure</code>", "DECIMAL(16,2)", "Sum of outstanding_balance (remaining principal) of open loans"],
         ["<code>total_overdue_amount</code>", "DECIMAL(16,2)", "Sum of overdue_amount of open loans"],
-        ["<code>limit_utilization_pct</code>", "DECIMAL(7,2)", "100 × total_exposure / NULLIF(current_credit_limit, 0) — NULL when there is no limit"],
+        ["<code>limit_utilization_pct</code>", "DECIMAL(9,2)", "100 × total_exposure / NULLIF(current_credit_limit, 0) — NULL when there is no limit"],
         ["<code>has_defaulted_loan</code>", "BIT", "1 if any loan meets the default definition below"],
         ["<code>last_updated_at</code>", "DATETIME2", "Build time of the mart"],
     ]) + """
@@ -396,7 +408,7 @@ s13 = section(13, "Data Marts &amp; Semantic Model", "Design of the Gold layer a
       <li>Relationships: single-direction, one-to-many from dimensions to marts on surrogate keys / date_sk</li>
       <li>Measures (DAX): Total Customers, Total Portfolio, Total Overdue, Overdue %, Recovery Rate, Default Rate, NPL Ratio, Avg Utilization %, Migrations (worsened / improved)</li>
       <li>Row-level security by customer segment; refreshed by the DAG (no DirectQuery)</li></ul></div></div>
-  <h3>13.2 — Risk migration design</h3>""" + fig(10, "Risk migration: all six transitions, including direct LOW↔HIGH jumps"), brk=True)
+  <h3>13.2 — Risk migration design</h3>""" + fig(10, "Risk migration: all six transitions are supported; the data has five (LOW→HIGH: 0 rows)"), brk=True)
 
 s14 = section(14, "Reporting Layer — Power BI", "Four Power BI dashboards (phase 9) and the dashboard prototype that runs today.", """
   <div class="card-grid card-grid-2">
@@ -512,7 +524,7 @@ PRINT_CSS = """
 def build():
     v10 = V10.read_text(encoding="utf-8")
     head = v10[: v10.index("</style>")]
-    head = re.sub(r"<title>.*?</title>", "<title>FinTech Customer 360 Lakehouse Platform — Architecture Document v1.2</title>", head)
+    head = re.sub(r"<title>.*?</title>", "<title>FinTech Customer 360 Lakehouse Platform — Architecture Document v1.3</title>", head)
     head = re.sub(r"/\* ── PRINT ── \*/.*?\n  \}\n", "/* ── PRINT: see v1.1 rules at the end ── */\n", head, flags=re.S)
     body = "".join([s01, s02, s03, s04, s05, s06, s07, s08, s09, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19])
     html = (head + PRINT_CSS + "</style>\n</head>\n<body>\n" + cover + '\n<div class="container">\n' + toc + body + footer +

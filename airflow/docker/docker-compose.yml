@@ -1,0 +1,27 @@
+# Phase 8 - run the real DAG locally:  RUN_AIRFLOW.bat  (UI)  or  RUN_AIRFLOW.bat test 2026-11-22  (one day, no UI)
+# The project folder is mounted at /opt/fintech (the path the DAG uses on Azure too).
+services:
+  airflow:
+    build: .
+    image: fintech360-airflow:2.10.5
+    command: standalone
+    ports: ["127.0.0.1:8080:8080"]          # UI on this PC only
+    volumes:
+      - ../..:/opt/fintech
+      - ../dags:/opt/airflow/dags
+      - airflow-home:/opt/airflow/state
+    environment:
+      FINTECH_ENV: local
+      FINTECH_PY: /opt/dbt-venv/bin/python
+      FINTECH_DBT: /opt/dbt-venv/bin/dbt
+      DBT_PROFILES_DIR: /opt/fintech/dbt
+      DBT_TARGET_PATH: /tmp/dbt-target       # keep Linux dbt artifacts out of the Windows dbt/target folder
+      DBT_LOG_PATH: /tmp/dbt-logs
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "True"   # nothing runs until you press play
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/state/airflow.db
+      AIRFLOW__DATABASE__LOAD_DEFAULT_CONNECTIONS: "True"
+      AIRFLOW_CONN_FS_DEFAULT: '{"conn_type": "fs"}'        # FileSensor connection; `db migrate` (test mode) creates no default connections
+      AIRFLOW__SMTP__SMTP_HOST: localhost                   # email_on_failure has nowhere to go locally
+volumes:
+  airflow-home:

@@ -169,6 +169,7 @@ def build_views() -> None:
         if not list((BRONZE / table).glob("*/*.parquet")):
             continue
         # relative to the warehouse file would break when the folder moves -> absolute path, rebuilt on every run
+        # (the Airflow container writes /opt/fintech paths: RUN_AIRFLOW.bat runs --views-only afterwards for Windows)
         con.execute(f"CREATE OR REPLACE VIEW bronze.{table} AS "
                     f"SELECT * FROM read_parquet('{files}', hive_partitioning = false)")   # extract_date is in the file
     con.close()
@@ -181,7 +182,14 @@ def main() -> None:
     ap.add_argument("--source-dir", type=Path, default=SOURCE, help="folder of the day's CSV extract (landing folder)")
     ap.add_argument("--supersede", action="store_true",
                     help="corrected re-delivery: move the existing partition of --tables aside, then load (tables required)")
+    ap.add_argument("--views-only", action="store_true",
+                    help="only rebuild the bronze views with this PC's paths (after the Airflow container ran, they "
+                         "point at /opt/fintech)")
     a = ap.parse_args()
+    if a.views_only:
+        build_views()
+        print(f"views: {WAREHOUSE} (schema bronze)")
+        return
     if a.supersede and set(a.tables) == set(TABLES):
         raise SystemExit("--supersede needs an explicit --tables list")
     datetime.strptime(a.extract_date, "%Y-%m-%d")

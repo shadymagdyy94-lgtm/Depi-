@@ -10,7 +10,12 @@ Days run one at a time and in order (catchup, max_active_runs=1, depends_on_past
 extract (--vars extract_date) and the snapshot records that day's changes, so days are never skipped or reordered.
 Gold marts (phase 7) are built and reconciled to Silver in dbt_build_gold; refresh_powerbi.py skips cleanly until Power BI
 is configured (phase 9). On Azure the pods share the project volume (/opt/fintech) so the Bronze checks see the lake.
+
+Local run (phase 8, FINTECH_ENV=local, airflow/docker): the same 11 tasks in the same order inside Docker; dbt builds the
+DuckDB warehouse (target local) instead of Synapse, and the two Azure-only steps (ADLS upload, pool resume/pause) log
+"skipped (local)" and succeed. Azure stays the default.
 """
+import os
 from datetime import datetime, timedelta
 
 from airflow import DAG
@@ -19,11 +24,16 @@ from airflow.sensors.filesystem import FileSensor
 
 PROJECT = "/opt/fintech"
 LANDING = f"{PROJECT}/landing/{{{{ ds }}}}"
-PY = f"cd {PROJECT} && python"
-DBT = f"cd {PROJECT}/dbt && DBT_TARGET=synapse dbt"          # this DAG runs on Azure: dbt builds in the Synapse pool
+PYBIN = os.getenv("FINTECH_PY", "python")                     # local Docker image: the dbt venv's python
+PY = f"cd {PROJECT} && {PYBIN}"
+LOCAL = os.getenv("FINTECH_ENV", "azure") == "local"
+DBT = f"cd {PROJECT}/dbt && DBT_TARGET={'local' if LOCAL else 'synapse'} {os.getenv('FINTECH_DBT', 'dbt')}"   # Azure: dbt builds in the Synapse pool
 DAY = "--vars '{extract_date: \"{{ ds }}\"}'"                # staging reads exactly this day's extract
 LAYER = "--indirect-selection cautious"   # a layer's build runs only tests whose models are all in that layer
-POOL = "az synapse sql pool {action} --workspace-name $SYNAPSE_WORKSPACE --name $SYNAPSE_POOL --resource-group $AZ_RG"
+POOL = ("echo 'sql pool {action}: skipped (local)'" if LOCAL else
+        "az synapse sql pool {action} --workspace-name $SYNAPSE_WORKSPACE --name $SYNAPSE_POOL --resource-group $AZ_RG")
+UPLOAD = "echo 'ADLS upload: skipped (local)'" if LOCAL else f"{PY} bronze/upload_adls.py"
+FRESH_SLA = 26 * 3600                     # seconds; same as error_after in dbt/models/sources.yml
 
 default_args = {"retries": 2, "retry_delay": timedelta(minutes=5), "email_on_failure": True,
                 "execution_timeout": timedelta(hours=2), "depends_on_past": True}
@@ -34,11 +44,17 @@ with DAG("fintech_customer360", start_date=datetime(2026, 11, 22), schedule="0 2
                                   poke_interval=300, timeout=2 * 3600, mode="reschedule")
     ingest_bronze = BashOperator(task_id="ingest_bronze",
                                  bash_command=f"{PY} bronze/ingest_bronze.py --extract-date {{{{ ds }}}} --source-dir {LANDING}"
-                                              f" && {PY} bronze/upload_adls.py")
+                                              f" && {UPLOAD}")
     bronze_checks = BashOperator(task_id="bronze_contract_checks",
-                                 bash_command=f"cd {PROJECT} && BRONZE_TEST_EXTRACT_DATE={{{{ ds }}}} python -m pytest tests/test_bronze.py -q")
+                                 bash_command=f"cd {PROJECT} && BRONZE_TEST_EXTRACT_DATE={{{{ ds }}}} {PYBIN} -m pytest tests/test_bronze.py -q -p no:cacheprovider")
     resume_pool = BashOperator(task_id="resume_sql_pool", bash_command=POOL.format(action="resume"))
-    freshness = BashOperator(task_id="dbt_source_freshness", bash_command=f"{DBT} source freshness")
+    # Freshness compares the last ingestion_time with NOW, so a replay / backfill of a past day (its extract is already in
+    # Bronze -> skipped_exists) would always be STALE. It runs only when the run is due now: started within 26 h (the
+    # error_after SLA) of its data interval end; older days log "skipped (replay)" and the pipeline continues (2026-12-03).
+    freshness = BashOperator(task_id="dbt_source_freshness",
+                             bash_command=f"if [ $(( $(date +%s) - {{{{ data_interval_end.int_timestamp }}}} )) -gt {FRESH_SLA} ]; "
+                                          f"then echo 'source freshness: skipped (replay of {{{{ ds }}}})'; "
+                                          f"else {DBT} source freshness; fi")
     staging = BashOperator(task_id="dbt_build_staging",          # seeds first: dim_date / risk_band_rules (verifier)
                            bash_command=f"{DBT} seed && {DBT} build --select staging {LAYER} {DAY}")
     snapshot = BashOperator(task_id="dbt_snapshot", bash_command=f"{DBT} snapshot {DAY}")

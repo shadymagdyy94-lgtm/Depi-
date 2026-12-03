@@ -1,4 +1,4 @@
-"""The 12 diagrams of the architecture document v1.2 (v1.1 review fixes + audit of 2026-11-29)."""
+"""The 12 diagrams of the architecture document v1.3 (v1.1 review fixes + audit of 2026-11-29 + phase 8 local)."""
 from svg import AMBER, BLUE, BRONZE, GOLD, GRAY, GREEN, MID, NAVY, PURPLE, RED, SILVER, SKY, TEXT, Svg
 
 DATA, CTRL = BLUE, PURPLE           # solid blue = data flow, dashed purple = control / orchestration
@@ -347,7 +347,7 @@ def fig11_gantt():
     for i, (name, a, b) in enumerate(PHASES):
         y = top + i * rh
         s.text(20, y + 22, f"{i + 1:>2}. {name}", size=12, color=TEXT, anchor="start")
-        c = GREEN if i in (0, 1, 3, 4, 5, 6) else (AMBER if name.startswith("Testing") or i == 2 else BLUE)
+        c = GREEN if i in (0, 1, 3, 4, 5, 6, 7) else (AMBER if name.startswith("Testing") or i in (2, 8) else BLUE)
         x = x0 + (a - 1) * wk + 3
         w = (b - a + 1) * wk - 6
         s.rect(x, y + 6, w, rh - 12, fill=c, stroke=c, rx=5, opacity=0.9)
@@ -358,7 +358,7 @@ def fig11_gantt():
         s.path(f"M{e1} {y1} L{e1 + 6} {y1} L{e1 + 6} {y2} L{x2} {y2}" if x2 > e1 + 6 else f"M{e1} {y1} L{e1 + 4} {y1} L{e1 + 4} {y2 - 10} L{x2 + 8} {y2 - 10} L{x2 + 8} {y2 - 8}",
                color=MID)
     ly = top + 12 * rh + 26
-    for i, (c, t) in enumerate([(GREEN, "done (1, 2, 4-7)"), (BLUE, "planned"), (AMBER, "in progress / continuous (3 local only, 11)")]):
+    for i, (c, t) in enumerate([(GREEN, "done (1, 2, 4-8)"), (BLUE, "planned"), (AMBER, "in progress / continuous (3, 9 local only, 11)")]):
         s.rect(260 + i * 210, ly - 11, 14, 14, fill=c, stroke=c, rx=3)
         s.text(280 + i * 210, ly, t, size=11, color=MID, anchor="start")
     return s.render(1000)
