@@ -15,7 +15,7 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import account  # noqa: E402
-from auth import login, refresh  # noqa: E402
+from auth import clean_username, login, refresh  # noqa: E402
 from i18n import t  # noqa: E402
 from theme import apply_mode, inject_css  # noqa: E402
 from views import PAGES  # noqa: E402
@@ -71,7 +71,7 @@ def forgot_page():
     st.title("🔑 " + t("Reset your password"))
     fp = st.session_state.setdefault("fp", {"step": 1})
     if fp["step"] == 1:
-        name = st.text_input(t("Username"), key="fp_user").strip().lower()
+        name = clean_username(st.text_input(t("Username"), key="fp_user"))
         if name:
             m = account.public_methods()          # same list for every name: no hint whether the account exists
             labels = {"email": t("Code by e-mail"), "sms": t("Code by SMS"), "partial": t("Characters of my password")}

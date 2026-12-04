@@ -8,7 +8,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from auth import load_access, load_users
+from auth import clean_username, load_access, load_users
 from data import ROOT, apply_pii, q, safe_customer_id
 from i18n import cols, t
 from theme import (AMBER, BAND_COLORS, BLUE, BUCKET_COLORS, GREEN, NAVY, PURPLE, RED, TEAL, badge, gauge, info_tiles,
@@ -534,7 +534,7 @@ def manage_users_ui(a):
     with tab_add:
         with st.form("add_user", clear_on_submit=True):
             c1, c2 = st.columns(2)
-            uname = c1.text_input(t("Username")).strip().lower()
+            uname = clean_username(c1.text_input(t("Username")))
             full = c2.text_input(t("Full name")).strip()
             dept = c1.selectbox(t("Department"), depts, format_func=lambda d: t(a["departments"][d]["name"]))
             role = c2.selectbox(t("Role"), roles, format_func=lambda r: t(a["roles"][r]["label"]))

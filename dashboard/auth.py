@@ -4,6 +4,7 @@ import hmac
 import json
 import os
 import time
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -79,6 +80,12 @@ class User:
 _DUMMY = None  # set below (needs hash_password)
 
 
+def clean_username(username: str) -> str:
+    """Drop invisible marks a non-English keyboard slips in (e.g. Arabic tanween typed before "shady", 2026-12-04)."""
+    s = unicodedata.normalize("NFKC", username or "")
+    return "".join(c for c in s if unicodedata.category(c) not in ("Mn", "Me", "Cf", "Cc")).strip().lower()
+
+
 def _attempts() -> dict:
     try:
         return json.loads(ATTEMPTS.read_text(encoding="utf-8"))
@@ -90,7 +97,7 @@ def locked(username: str, now: float | None = None) -> bool:
     """Locked for LOCK seconds after the failure that made MAX_FAILS failures within WINDOW (verifier: the old rule
     also locked on 5 failures spread over 30 minutes)."""
     now = now or time.time()
-    fails = sorted(t for t in _attempts().get(username.strip().lower(), []) if now - t < WINDOW + LOCK)
+    fails = sorted(t for t in _attempts().get(clean_username(username), []) if now - t < WINDOW + LOCK)
     for i in range(MAX_FAILS - 1, len(fails)):
         if fails[i] - fails[i - MAX_FAILS + 1] < WINDOW and now - fails[i] < LOCK:
             return True
@@ -109,7 +116,7 @@ def _record_fail(username: str) -> None:
 
 def login(username: str, password: str) -> User | None:
     """None for a wrong / disabled / locked account (the caller shows one message for all, so it reveals nothing)."""
-    name = username.strip().lower()
+    name = clean_username(username)
     if locked(name):
         return None
     u = load_users().get(name)
