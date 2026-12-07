@@ -132,6 +132,16 @@ AR = {
         "حسابك نفسه مينفعش يتوقف أو يتمسح أو يتغير دوره من هنا.",
     "active": "نشط", "disabled": "موقوف", "email": "الإيميل", "phone": "الموبايل", "failures": "الأخطاء",
     "flash": "flash", "notice": "notice",
+    # Snowflake page (2026-12-07)
+    "Snowflake data": "بيانات Snowflake", "Snowflake tables": "جداول Snowflake",
+    "No Snowflake tables yet.": "لسه مفيش جداول من Snowflake.",
+    "Ask the administrator to connect Snowflake: python bronze\\snowflake_sync.py --setup, then copy the tables.":
+        "اطلب من الأدمن يوصّل Snowflake: python bronze\\snowflake_sync.py --setup وبعدين ينسخ الجداول.",
+    "Table": "الجدول", "Rows": "الصفوف", "Columns": "الأعمدة", "Last copy": "آخر نسخ", "Last copies": "آخر عمليات النسخ",
+    "Preview": "معاينة", "Column profile": "ملف الأعمدة", "type": "النوع", "nulls": "فاضي", "distinct": "قيم مختلفة",
+    "Top values": "أكتر القيم", "Over time": "على مدار الوقت", "Hidden for your role (personal data)": "مخفي لدورك (بيانات شخصية)",
+    "Copy from Snowflake now": "انسخ من Snowflake دلوقتي",
+    "Copy the Snowflake tables into the warehouse": "انسخ جداول Snowflake للمستودع",
 }
 
 COLS_AR = {

@@ -39,3 +39,6 @@ powerbi/**/.platform
 powerbi/**/diagramLayout.json
 powerbi/tools/*/bin/
 powerbi/tools/*/obj/
+
+# Snowflake source credentials (bronze/snowflake_sync.py --setup)
+snowflake.env

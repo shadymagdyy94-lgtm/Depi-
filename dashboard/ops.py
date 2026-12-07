@@ -40,6 +40,9 @@ JOBS = {
     "tests": ("Run all data tests (no rebuild)", [
         (DBT_DIR, [DBT, "test", *P]),
     ]),
+    "snowflake": ("Copy the Snowflake tables into the warehouse", [
+        (str(ROOT), [PY, "bronze/snowflake_sync.py"]),
+    ]),
 }
 LOCK_STALE = 3 * 3600          # a lock older than 3 h is a crashed run
 

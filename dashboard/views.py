@@ -651,6 +651,77 @@ def operations():
         st.caption(t("No actions yet."))
 
 
+# ─────────────────────────── 10. Snowflake ───────────────────────────
+# Shady 2026-12-07: the tables taken from Snowflake are shown here next to our own data. bronze/snowflake_sync.py copies
+# them into the warehouse (schema "snowflake"); this page only reads that copy. Their columns are unknown in advance, so a
+# role without full personal data never sees a column whose name looks personal.
+PERSONAL = ("name", "phone", "mobile", "email", "mail", "national", "ssn", "passport", "address", "birth", "iban", "card_number")
+
+
+def _personal(col: str) -> bool:
+    c = col.lower()
+    return any(w in c for w in PERSONAL)
+
+
+def snowflake():
+    guard("snowflake")
+    st.title("❄️ " + t("Snowflake data"))
+    tabs = q(user(), """select table_name, estimated_size rows, column_count from duckdb_tables()
+                        where schema_name = 'snowflake' order by table_name""", unscoped=True)
+    log = ROOT / "lake" / "_audit" / "snowflake_sync_log.csv"
+    if tabs.empty:
+        st.info(t("No Snowflake tables yet.") + " " +
+                t("Ask the administrator to connect Snowflake: python bronze\\snowflake_sync.py --setup, then copy the tables."))
+        return
+    last = pd.read_csv(log) if log.exists() else pd.DataFrame()
+    kpi_cards([(t("Snowflake tables"), len(tabs), "❄️", "blue"),
+               (t("Rows"), f"{int(tabs['rows'].sum()):,}", "🧮", "teal"),
+               (t("Last copy"), str(last["synced_at"].max())[:16] if not last.empty else "—", "🕒", "green")])
+    name = st.selectbox(t("Table"), tabs["table_name"].tolist())
+    if name not in set(tabs["table_name"]):
+        st.stop()
+    ident = '"' + name.replace('"', '') + '"'
+    cols_df = q(user(), f"describe snowflake.{ident}", unscoped=True)
+    all_cols = [c for c in cols_df["column_name"] if c != "_synced_at"]
+    hidden = [c for c in all_cols if _personal(c)] if user().pii != "full" else []
+    shown = [c for c in all_cols if c not in hidden]
+    sel = ", ".join('"' + c.replace('"', '') + '"' for c in shown) or "1"
+    df = q(user(), f"select {sel} from snowflake.{ident} limit 1000", unscoped=True)
+    n = int(q(user(), f"select count(*) n from snowflake.{ident}", unscoped=True).iloc[0]["n"])
+    st.caption(f"{t('Rows')}: {n:,} · {t('Columns')}: {len(all_cols)}"
+               + (f" · {t('Hidden for your role (personal data)')}: {', '.join(hidden)}" if hidden else ""))
+
+    st.subheader(t("Preview"))
+    table(df, height=360)
+    download(df, f"snowflake_{name}")
+
+    prof = []
+    for c in shown:
+        s_ = df[c]
+        prof.append({"column": c, "type": str(s_.dtype), "nulls": int(s_.isna().sum()), "distinct": int(s_.nunique())})
+    st.subheader(t("Column profile"))
+    table(pd.DataFrame(prof))
+
+    cats = [c for c in shown if df[c].dtype == object and 1 < df[c].nunique() <= 30]
+    nums = [c for c in shown if pd.api.types.is_numeric_dtype(df[c]) and not c.lower().endswith("id")]
+    dates = [c for c in shown if pd.api.types.is_datetime64_any_dtype(df[c])]
+    if cats:
+        c = cats[0]
+        top = q(user(), f'select "{c}" v, count(*) n from snowflake.{ident} group by 1 order by 2 desc limit 15', unscoped=True)
+        st.subheader(f"{t('Top values')} — {c}")
+        chart(px.bar(top, x="n", y="v", orientation="h", color_discrete_sequence=[TEAL], labels={"n": t("Rows"), "v": c}), 380)
+    if dates and nums:
+        d, m = dates[0], nums[0]
+        ts = q(user(), f'select date_trunc(\'month\', "{d}") period, sum("{m}") total from snowflake.{ident} '
+                       f'group by 1 order by 1', unscoped=True)
+        st.subheader(f"{t('Over time')} — {m}")
+        chart(px.line(ts, x="period", y="total", markers=True, color_discrete_sequence=[BLUE],
+                      labels={"period": d, "total": m}), 320)
+    if not last.empty:
+        st.subheader(t("Last copies"))
+        table(last.tail(12).iloc[::-1])
+
+
 PAGES = {
     "executive": ("Executive overview", "📊", executive),
     "customer360": ("Customer 360", "👤", customer360),
@@ -661,4 +732,5 @@ PAGES = {
     "data_quality": ("Data quality", "🧪", data_quality),
     "admin": ("Users & permissions", "🔐", admin),
     "operations": ("Operations", "⚙️", operations),
+    "snowflake": ("Snowflake data", "❄️", snowflake),
 }
