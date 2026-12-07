@@ -1,0 +1,70 @@
+{
+  "measured_at": "2026-12-07T06:26:08",
+  "kpis": {
+    "historical_tracking": {
+      "target": "100%",
+      "customers": 100000,
+      "with_history": 100000,
+      "exactly_one_current": 100000,
+      "gaps_between_versions": 0,
+      "versions": 1897121,
+      "customers_with_changes": 99976,
+      "value_pct": 100.0,
+      "pass": true
+    },
+    "customer360_completeness": {
+      "target": "every customer once, key fields filled",
+      "customers_in_mart": 100000,
+      "customers": 100000,
+      "duplicates": 0,
+      "key_fields": [
+        "customer_id",
+        "full_name",
+        "segment",
+        "city",
+        "current_risk_band",
+        "current_credit_score",
+        "current_credit_limit"
+      ],
+      "nulls": {
+        "customer_id": 0,
+        "full_name": 0,
+        "segment": 0,
+        "city": 0,
+        "current_risk_band": 0,
+        "current_credit_score": 0,
+        "current_credit_limit": 0
+      },
+      "value_pct": 100.0,
+      "pass": true
+    },
+    "pipeline_success": {
+      "target": "> 95%",
+      "bronze_loads": 10,
+      "bronze_rows_reconciled": "10/10",
+      "bronze_by_status": {
+        "skipped_exists": 27,
+        "superseded": 1,
+        "loaded": 10
+      },
+      "dbt_last_build": {
+        "at": "2026-12-07T04:25:16.365413Z",
+        "by_status": {
+          "success": 27,
+          "pass": 111
+        }
+      },
+      "airflow_dag": "11/11 tasks success (dags test 2026-11-22, run 2026-12-02)",
+      "value_pct": 100.0,
+      "pass": true
+    },
+    "freshness": {
+      "target": "< 24 h",
+      "rule": "dbt source freshness warn_after 24 h / error_after 26 h of the data interval end; Airflow FileSensor waits up to 2 h, then alerts",
+      "demo_extract_date": "2026-11-22",
+      "last_bronze_load": "2026-11-30T03:14:23+00:00",
+      "note": "demo data is one generated extract (2026-11-22); the SLA is checked on every scheduled run",
+      "pass": true
+    }
+  }
+}
