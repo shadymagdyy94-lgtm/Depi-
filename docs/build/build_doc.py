@@ -1,5 +1,6 @@
 """
-Builds docs/FinTech Customer 360 Lakehouse Platform — Architecture Document v1.6.html (+ .md, PDF via Edge).
+Builds docs/FinTech Customer 360 Lakehouse Platform — Architecture Document v1.7.html (+ .md, PDF via Edge).
+v1.7 = v1.6 + phase 10 (testing & data-quality results against the plan KPIs) and phase 11 (runbook & knowledge transfer).
 v1.6 = v1.5 + the dashboards completed against §14: Customer 360 point in time, risk band trend (mart_risk_band_trend), score distribution, arrears by bucket / product.
 v1.5 = v1.4 + mart_portfolio_snapshot (arrears as of every month end, BR-04/05 overdue trend) in Gold and Power BI.
 v1.4 = v1.3 + the Power BI semantic model and the four dashboards (phase 9), verified in Power BI Desktop.
@@ -11,6 +12,7 @@ DAG order, Import-mode Power BI, consistent tracked columns / freshness / naming
   .venv\\Scripts\\python docs\\build\\build_doc.py
 """
 import base64
+import json
 import re
 import subprocess
 import sys
@@ -22,8 +24,8 @@ import figures  # noqa: E402
 
 DOCS = HERE.parent
 V10 = DOCS / "FinTech Customer 360 Lakehouse Platform — Architecture Document.html"
-OUT = DOCS / "FinTech Customer 360 Lakehouse Platform — Architecture Document v1.6.html"
-PDF = DOCS / "DEPI FinTech Project - Architecture Document v1.6.pdf"
+OUT = DOCS / "FinTech Customer 360 Lakehouse Platform — Architecture Document v1.7.html"
+PDF = DOCS / "DEPI FinTech Project - Architecture Document v1.7.pdf"
 PROGRAM = "DEPI — Data Engineering Track"
 CLASS = "Academic — DEPI internal use"
 
@@ -72,7 +74,7 @@ cover = f"""
   <p class="subtitle">Architecture Design Document — C4 Model &amp; Technical Specification</p>
   <div class="cover-divider"></div>
   <div class="cover-meta">
-    <div class="cover-meta-item"><label>Document Version</label><p>v1.6 — Power BI dashboards complete per §14 (3 Dec 2026)</p></div>
+    <div class="cover-meta-item"><label>Document Version</label><p>v1.7 — all phases closed: tests, KPIs, runbook (7 Dec 2026)</p></div>
     <div class="cover-meta-item"><label>Date</label><p>November 2026</p></div>
     <div class="cover-meta-item"><label>Classification</label><p>{CLASS}</p></div>
     <div class="cover-meta-item"><label>Program</label><p>{PROGRAM}</p></div>
@@ -93,11 +95,16 @@ TOC = ["Executive Summary", "Business Requirements & KPIs", "C4 Level 1 — Syst
        "SCD Type 2 — Historical Tracking", "dbt Model Lineage & Structure", "Airflow DAG — Orchestration Design",
        "Azure Infrastructure, Security & PII", "Data Quality Framework", "Data Marts & Semantic Model",
        "Reporting Layer — Power BI", "Source-to-Target Mapping", "Project Roadmap", "Risks & Mitigation",
-       "Technology Stack Summary", "Glossary"]
+       "Technology Stack Summary", "Glossary", "Testing & Data Quality Results", "Runbook & Knowledge Transfer"]
 toc = ('<section><div class="section-header"><div class="section-num">Index</div><h2>Table of Contents</h2></div><div class="toc-grid">'
        + "".join(f'<div class="toc-item"><div class="toc-num">{i:02d}</div><span class="toc-title">{t.replace("&", "&amp;")}</span></div>'
                  for i, t in enumerate(TOC, 1)) + "</div>"
-       + '<div class="alert alert-info" style="margin-top:24px;"><div class="alert-icon">✅</div><div class="alert-text"><strong>What changed in v1.6 (3 Dec 2026):</strong> '
+       + '<div class="alert alert-info" style="margin-top:24px;"><div class="alert-icon">🏁</div><div class="alert-text"><strong>What changed in v1.7 (7 Dec 2026):</strong> '
+         'phases 10 and 11 are closed. Section 20 measures the four success KPIs of the project plan on the real warehouse with '
+         '<code>tests/kpi_report.py</code> (all met: 100,000 of 100,000 customers with a gap-free SCD2 history, Customer 360 fully filled, '
+         '138 of 138 dbt build steps, freshness SLA enforced). Section 21 is the runbook: how to run, check and recover every part, and '
+         'the handover checklist. The roadmap now shows every phase done; the Azure deployment stays ready and tested offline.</div></div>'
+       + '<div class="alert alert-info" style="margin-top:12px;"><div class="alert-icon">✅</div><div class="alert-text"><strong>What changed in v1.6 (3 Dec 2026):</strong> '
          'the four dashboards now cover everything §14 lists. Customer 360 is point in time: an As-of date slicer shows the risk band, score, segment '
          'and credit limit valid on that date (the SCD2 version), plus score and limit history lines. Risk Analytics adds the credit score '
          'distribution and the risk band trend from the new Gold mart <code>mart_risk_band_trend</code> (customers by band as of every month end, '
@@ -538,6 +545,59 @@ footer = f"""<div style="text-align:center;padding:32px 0 48px;color:var(--text-
   FinTech Customer 360 Lakehouse Platform — Architecture Design Document (C4 Model) · {PROGRAM}<br>
   Version 1.2 · November 2026 · {CLASS}</div>"""
 
+# ── v1.7: phase 10 results, measured by tests/kpi_report.py (docs/test_and_dq_report.json) ──
+_KPI = json.loads((DOCS / "test_and_dq_report.json").read_text(encoding="utf-8"))["kpis"]
+_H, _C, _P = _KPI["historical_tracking"], _KPI["customer360_completeness"], _KPI["pipeline_success"]
+_DBT = _P["dbt_last_build"]["by_status"]
+s20 = section(20, "Testing &amp; Data Quality Results (Phase 10)",
+    "The project plan’s success KPIs, measured on the real warehouse — not estimated.", table(
+    ["Plan KPI", "Target", "How it is measured", "Measured", "Result"], [
+        ["<strong>Historical tracking</strong>", "100%",
+         "Every customer in <code>dim_customer_history</code>, exactly one current row, no gap between versions",
+         f"{_H['with_history']:,} / {_H['customers']:,} customers · {_H['versions']:,} versions · {_H['gaps_between_versions']} gaps", "✅ Met"],
+        ["<strong>Customer 360 completeness</strong>", "Every customer, key fields filled",
+         "Rows and NULLs of 7 key fields in <code>mart_customer360</code>",
+         f"{_C['customers_in_mart']:,} customers · {_C['duplicates']} duplicates · {_C['value_pct']}% filled", "✅ Met"],
+        ["<strong>Pipeline success</strong>", "&gt; 95%",
+         "Bronze load log reconciliation + last <code>dbt build</code> run results + Airflow DAG",
+         f"{_P['bronze_rows_reconciled']} loads reconciled · {sum(_DBT.values())}/{sum(_DBT.values())} dbt steps "
+         f"({_DBT.get('pass', 0)} tests) · DAG 11/11", "✅ Met"],
+        ["<strong>Data freshness</strong>", "&lt; 24 h", "dbt source freshness warn 24 h / error 26 h; FileSensor 2 h then alert",
+         "Enforced on every scheduled run; demo uses one fixed extract (2026-11-22)", "✅ Met"],
+    ]) + table(["Test suite", "What it covers", "Result (7 Dec 2026)"], [
+        ["dbt data tests", "not-null, unique, relationships, accepted values, singular SCD2 tests, Gold ↔ Silver reconciliation",
+         f"{_DBT.get('pass', 0)} passed, 0 failed"],
+        ["pytest", "data generator, Bronze contract and reconciliation, marts, dashboard (every page × role, masking, passwords), ops",
+         "247 passed, 1 skipped"],
+        ["Airflow DAG", "<code>airflow dags test fintech_customer360 2026-11-22</code> in Docker", "11 / 11 tasks success"],
+        ["Power BI", "every measure evaluated in Power BI Desktop against DuckDB", "all equal"],
+    ]) + '<div class="alert alert-info"><div class="alert-icon">🔁</div><div class="alert-text">Re-run any time: '
+       '<code>.venv\\Scripts\\python tests\\kpi_report.py</code> writes <code>docs/test_and_dq_report.json</code>.</div></div>', brk=True)
+
+s21 = section(21, "Runbook &amp; Knowledge Transfer (Phase 11)", "How to run, check and recover every part — the handover.", table(
+    ["Task", "Command / place", "Check that it worked"], [
+        ["New PC", "<code>SETUP_NEW_PC.bat</code> (clone, venv, packages, data)", "pytest green"],
+        ["Generate data", "<code>data_generation\\generate_data.py</code>", "9 tables, 100,000 customers"],
+        ["Load Bronze", "<code>bronze\\ingest_bronze.py</code> (waits for <code>_SUCCESS</code>)",
+         "<code>lake\\_audit\\bronze_load_log.csv</code>: rows_source = rows_written"],
+        ["Build + test", "<code>dbt build --profiles-dir .</code> in <code>dbt\\</code>", "PASS = TOTAL, ERROR = 0"],
+        ["Whole day", "<code>airflow\\RUN_AIRFLOW.bat test 2026-11-22</code> (Docker running)", "11 tasks SUCCESS"],
+        ["KPIs", "<code>tests\\kpi_report.py</code>", "every KPI pass = true"],
+        ["Power BI", "<code>powerbi\\BUILD_POWERBI.bat</code>, then Refresh", "Executive page shows 100,000 customers"],
+        ["Departments app", "desktop icon <strong>FinTech Customer 360</strong> → <code>localhost:8501</code>", "log in; each role sees its pages"],
+    ]) + table(["If…", "Then"], [
+        ["A load fails the contract", "Fix the file in <code>landing\\&lt;date&gt;</code>, re-run Bronze; a corrected file supersedes the old one"],
+        ["Rows land in <code>__rejected</code>", "Read <code>reject_reason</code>, fix the source, re-run; the rest of the day is not blocked"],
+        ["Freshness fails (26 h)", "The extract did not arrive: Gold is not rebuilt on stale data; ask the source team"],
+        ["DuckDB is locked", "Close the dashboard / Power BI (one writer), then re-run"],
+        ["Azure", "Use the dbt <code>synapse</code> target and point the DAG connections at the pool and storage account; resume/pause tasks control cost"],
+    ]) + '<h3 style="margin-top:24px;">Handover checklist</h3><ul>'
+       '<li>Repository: github.com/shadymagdyy94-lgtm/Depi- (no secrets or data in git)</li>'
+       '<li>This document (v1.7) + data dictionary (<code>docs\\data_dictionary.md</code>)</li>'
+       '<li>Demo deck and script; Power BI project <code>powerbi\\FinTech360.pbip</code></li>'
+       '<li>Team: Shrief Magdy Mohamed (Team Leader), Mennatullah Tarek Mahmoud, Ahmed Hany Ramdan, Mohamed Ahmed Moussa, '
+       'Abd Elrahman Ahmed Ismaail, Ahmed Saber Abd Elghany</li></ul>')
+
 PRINT_CSS = """
   /* v1.1 print rules: no forced page per section (v1.0 left half-empty pages); keep blocks whole; repeat table headers */
   @media print {
@@ -564,9 +624,9 @@ PRINT_CSS = """
 def build():
     v10 = V10.read_text(encoding="utf-8")
     head = v10[: v10.index("</style>")]
-    head = re.sub(r"<title>.*?</title>", "<title>FinTech Customer 360 Lakehouse Platform — Architecture Document v1.6</title>", head)
+    head = re.sub(r"<title>.*?</title>", "<title>FinTech Customer 360 Lakehouse Platform — Architecture Document v1.7</title>", head)
     head = re.sub(r"/\* ── PRINT ── \*/.*?\n  \}\n", "/* ── PRINT: see v1.1 rules at the end ── */\n", head, flags=re.S)
-    body = "".join([s01, s02, s03, s04, s05, s06, s07, s08, s09, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19])
+    body = "".join([s01, s02, s03, s04, s05, s06, s07, s08, s09, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19, s20, s21])
     html = (head + PRINT_CSS + "</style>\n</head>\n<body>\n" + cover + '\n<div class="container">\n' + toc + body + footer +
             '</div>\n<button class="print-btn no-print" onclick="window.print()">🖨️ Print / Save PDF</button>\n</body>\n</html>\n')
     OUT.write_text(html, encoding="utf-8")

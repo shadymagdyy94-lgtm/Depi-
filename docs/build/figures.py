@@ -347,7 +347,7 @@ def fig11_gantt():
     for i, (name, a, b) in enumerate(PHASES):
         y = top + i * rh
         s.text(20, y + 22, f"{i + 1:>2}. {name}", size=12, color=TEXT, anchor="start")
-        c = GREEN if i in (0, 1, 3, 4, 5, 6, 7) else (AMBER if name.startswith("Testing") or i in (2, 8, 9) else BLUE)
+        c = AMBER if i == 2 else GREEN          # v1.7: every phase done; Azure setup ready and tested offline
         x = x0 + (a - 1) * wk + 3
         w = (b - a + 1) * wk - 6
         s.rect(x, y + 6, w, rh - 12, fill=c, stroke=c, rx=5, opacity=0.9)
