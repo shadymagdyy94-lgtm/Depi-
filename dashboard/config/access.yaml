@@ -28,7 +28,7 @@ departments:
 roles:
   admin:
     label: "Administrator"
-    pages: [executive, customer360, lending, collections, risk, retail, data_quality, admin, operations, snowflake]
+    pages: [executive, customer360, lending, collections, risk, retail, data_quality, admin, operations, snowflake, portfolio]
     segments: ["*"]
     cities: ["*"]
     pii: full
@@ -37,7 +37,7 @@ roles:
     execute: true
   executive:
     label: "Executive (all data, read only)"
-    pages: [executive, customer360, lending, collections, risk, retail, snowflake]
+    pages: [executive, customer360, lending, collections, risk, retail, snowflake, portfolio]
     segments: ["*"]
     cities: ["*"]
     pii: masked
@@ -45,7 +45,7 @@ roles:
     admin: false
   risk_analyst:
     label: "Risk analyst"
-    pages: [executive, risk, lending, customer360]
+    pages: [executive, risk, lending, customer360, portfolio]
     segments: ["*"]
     cities: ["*"]
     pii: masked
@@ -53,7 +53,7 @@ roles:
     admin: false
   lending_officer:
     label: "Lending officer"
-    pages: [lending, customer360]
+    pages: [lending, customer360, portfolio]
     segments: ["*"]
     cities: ["*"]
     pii: masked
@@ -61,7 +61,7 @@ roles:
     admin: false
   collections_agent:
     label: "Collections agent (Mass segment)"
-    pages: [collections, customer360]
+    pages: [collections, customer360, portfolio]
     segments: ["Mass"]
     cities: ["*"]
     pii: full
@@ -85,7 +85,7 @@ roles:
     admin: false
   data_engineer:
     label: "Data engineer"
-    pages: [data_quality, executive, snowflake]
+    pages: [data_quality, executive, snowflake, portfolio]
     segments: ["*"]
     cities: ["*"]
     pii: none

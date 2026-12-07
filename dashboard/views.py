@@ -651,10 +651,310 @@ def operations():
         st.caption(t("No actions yet."))
 
 
+# ─────────────────────────── 11. Lending portfolio report (Snowflake Gold) ───────────────────────────
+# Shady 2026-12-07: reports on the data the team built in Snowflake (Abdelrahman's Gold layer), refreshed from Gold
+# automatically (sfdata.ensure_fresh). Read through sfdata.sq, which applies the role's segments / governorates.
+# Standard credit-risk views: portfolio quality (NPL, PAR), IFRS 9 staging, vintages, score validation, collections,
+# risk migration, limit utilisation, concentration — the questions a lender's risk committee asks first.
+STAGE_ORDER = ["Stage 1 (0-30 DPD)", "Stage 2 (31-90 DPD)", "Stage 3 (90+ DPD)"]
+
+
+def _sf_header(page_title: str):
+    import sfdata
+    st.title(page_title)
+    sfdata.ensure_fresh()
+    if not sfdata.available():
+        st.info(t("No Snowflake tables yet.") + " " +
+                t("Ask the administrator to connect Snowflake: python bronze\\snowflake_sync.py --setup, then copy the tables."))
+        st.stop()
+    m = sfdata.meta()
+    age = (pd.Timestamp.now() - pd.Timestamp(m.get("synced_at"))).total_seconds() / 60 if m.get("synced_at") else None
+    st.caption(f"❄️ {t('Source')}: Snowflake {m.get('source', '').split('/')[-1]} · {m.get('tables', '')} · "
+               f"{t('Last copy')}: {str(m.get('synced_at', '—'))[:16].replace('T', ' ')}"
+               + (f" ({age:.0f} {t('min ago')})" if age is not None else "")
+               + (f" · 🔄 {t('Updating from Snowflake…')}" if sfdata.refreshing() else ""))
+    return sfdata
+
+
+def _auc(score: pd.Series, bad: pd.Series) -> float:
+    """Probability that a random good customer has a higher score than a random bad one (0.5 = no power)."""
+    d = pd.DataFrame({"s": score, "b": bad}).dropna()
+    nb, ng = int(d.b.sum()), int((1 - d.b).sum())
+    if not nb or not ng:
+        return float("nan")
+    r = d.s.rank()
+    return float((r[d.b == 0].sum() - ng * (ng + 1) / 2) / (ng * nb))
+
+
+def portfolio():
+    guard("portfolio")
+    sf = _sf_header("🏦 " + t("Lending portfolio report"))
+    sq = lambda sql: sf.sq(user(), sql)  # noqa: E731
+    scope_note()
+    as_of = sq("select max(due_date) filter (where status <> 'SCHEDULED') d from fct_installments "
+               "where customer_id in {scope}").iloc[0]["d"]
+    st.caption(f"📅 {t('Portfolio as of')} **{pd.Timestamp(as_of).date() if pd.notna(as_of) else '—'}** · "
+               f"{t('balances include contractual interest; open = not closed')}")
+
+    k = sq("""select count(*) loans, count_if(loan_status <> 'CLOSED') open_loans, sum(loan_amount) disbursed,
+                     sum(current_balance) filter (where loan_status <> 'CLOSED') outstanding,
+                     sum(current_balance) filter (where loan_status <> 'CLOSED' and dpd > 30) par30_bal,
+                     sum(current_balance) filter (where loan_status <> 'CLOSED' and dpd > 90) npl_bal,
+                     sum(loan_amount * interest_rate) / nullif(sum(loan_amount), 0) avg_rate,
+                     avg((loan_status = 'DEFAULTED')::int) default_rate
+              from fct_loans where customer_id in {scope}""").iloc[0]
+    out = float(nz(k.outstanding))
+    par30, npl = nz(k.par30_bal) / out if out else 0, nz(k.npl_bal) / out if out else 0
+    pay = sq("""select sum(amount_paid) / nullif(sum(amount_due), 0) eff,
+                       count_if(status = 'PAID') / nullif(count_if(status in ('PAID', 'PAID_LATE', 'OVERDUE')), 0) on_time
+                from fct_installments where status <> 'SCHEDULED' and customer_id in {scope}""").iloc[0]
+    rec = nz(sq("select sum(recovery_amount) / nullif(sum(amount_due), 0) r from fct_collections "
+                "where customer_id in {scope}").iloc[0]["r"])
+    kpi_cards([(t("Outstanding (EGP)"), money(out), "💼", "teal", f"{int(nz(k.open_loans)):,} {t('open loans')}"),
+               (t("Disbursed (EGP)"), money(k.disbursed), "💸", "navy", f"{int(nz(k.loans)):,} {t('loans')}"),
+               (t("NPL ratio (90+ DPD)"), f"{npl:.1%}", "🚨", "red", t("of outstanding balance")),
+               (t("PAR 30"), f"{par30:.1%}", "⏰", "amber", t("of outstanding balance")),
+               (t("Collection efficiency"), f"{nz(pay.eff):.1%}", "📥", "green", t("paid ÷ due, installments due so far")),
+               (t("On-time payments"), f"{nz(pay.on_time):.1%}", "✅", "blue", t("of installments due")),
+               (t("Recovery rate"), f"{rec:.1%}", "♻️", "purple", t("recovered ÷ due, collection actions")),
+               (t("Average interest rate"), f"{nz(k.avg_rate):.1%}", "📈", "pink", t("weighted by amount"))])
+    g1, g2, g3 = st.columns(3)
+    with g1:
+        st.plotly_chart(gauge(npl * 100, t("NPL ratio"), 40, [((0, 5), "#DCFCE7"), ((5, 10), "#FEF3C7"), ((10, 40), "#FECACA")]),
+                        width="stretch")
+    with g2:
+        st.plotly_chart(gauge(par30 * 100, t("PAR 30"), 50, [((0, 8), "#DCFCE7"), ((8, 15), "#FEF3C7"), ((15, 50), "#FECACA")]),
+                        width="stretch")
+    with g3:
+        st.plotly_chart(gauge(nz(pay.eff) * 100, t("Collection efficiency"), 100,
+                              [((0, 85), "#FECACA"), ((85, 95), "#FEF3C7"), ((95, 100), "#DCFCE7")]), width="stretch")
+
+    tabs = st.tabs([t("Portfolio quality"), t("Vintages"), t("Score validation"), t("Collections"),
+                    t("Risk migration"), t("Limits & concentration"), t("Data quality")])
+
+    # 1. portfolio quality: DPD buckets, IFRS 9 staging with an illustrative provision, products
+    with tabs[0]:
+        b = sq("""select case when dpd = 0 then 'Current' when dpd <= 30 then '1-30' when dpd <= 60 then '31-60'
+                              when dpd <= 90 then '61-90' when dpd <= 180 then '91-180' else '180+' end dpd_bucket,
+                         count(*) loans, sum(current_balance) balance
+                  from fct_loans where loan_status <> 'CLOSED' and customer_id in {scope} group by 1""")
+        c1, c2 = st.columns([3, 2])
+        with c1:
+            chart(px.bar(b, x="dpd_bucket", y="balance", color="dpd_bucket", color_discrete_map=BUCKET_COLORS,
+                         category_orders={"dpd_bucket": BUCKETS}, title=t("Open balance by DPD bucket"),
+                         labels=L("dpd_bucket", "balance")), 360)
+        with c2:
+            st.markdown("**" + t("IFRS 9 staging (illustrative provision)") + "**")
+            r1, r2, r3 = st.columns(3)
+            p1 = r1.number_input("Stage 1 %", 0.0, 100.0, 1.0, 0.5, key="pf_p1") / 100
+            p2 = r2.number_input("Stage 2 %", 0.0, 100.0, 10.0, 1.0, key="pf_p2") / 100
+            p3 = r3.number_input("Stage 3 %", 0.0, 100.0, 50.0, 5.0, key="pf_p3") / 100
+            s = sq("""select case when dpd <= 30 then 'Stage 1 (0-30 DPD)' when dpd <= 90 then 'Stage 2 (31-90 DPD)'
+                                  else 'Stage 3 (90+ DPD)' end stage, count(*) loans, sum(current_balance) balance
+                      from fct_loans where loan_status <> 'CLOSED' and customer_id in {scope} group by 1""")
+            s["share"] = s.balance / s.balance.sum() if len(s) else 0
+            s["provision"] = s.apply(lambda r: r.balance * {STAGE_ORDER[0]: p1, STAGE_ORDER[1]: p2}.get(r.stage, p3), axis=1)
+            s = s.set_index("stage").reindex(STAGE_ORDER).dropna(how="all").reset_index()
+            table(s)
+            cov = s.provision.sum() / s.balance.sum() if len(s) and s.balance.sum() else 0
+            st.caption(f"{t('Total provision')}: **{money(s.provision.sum())} EGP** · {t('coverage')} {cov:.1%} · "
+                       f"{t('rates are assumptions for discussion, not a calibrated ECL model')}")
+        p = sq("""select product_type, count(*) loans, sum(loan_amount) disbursed,
+                         sum(current_balance) filter (where loan_status <> 'CLOSED') outstanding,
+                         sum(current_balance) filter (where loan_status <> 'CLOSED' and dpd > 30)
+                           / nullif(sum(current_balance) filter (where loan_status <> 'CLOSED'), 0) par30_ratio,
+                         sum(current_balance) filter (where loan_status <> 'CLOSED' and dpd > 90)
+                           / nullif(sum(current_balance) filter (where loan_status <> 'CLOSED'), 0) npl_ratio,
+                         avg((loan_status = 'DEFAULTED')::int) default_rate, avg(interest_rate) avg_interest_rate
+                  from fct_loans where customer_id in {scope} group by 1 order by outstanding desc""")
+        c3, c4 = st.columns(2)
+        with c3:
+            chart(px.bar(p, x="product_type", y=["par30_ratio", "npl_ratio"], barmode="group",
+                         title=t("Risk by product (share of outstanding)"), labels=L("product_type", "value", "variable"),
+                         color_discrete_sequence=[AMBER, RED]), 340)
+        with c4:
+            chart(px.pie(p, names="product_type", values="outstanding", hole=.55, title=t("Outstanding by product")), 340)
+        table(p)
+        download(p, "portfolio_by_product")
+
+    # 2. vintages: loans grouped by disbursement quarter, share that ever went 30+ days late / defaulted
+    with tabs[1]:
+        v = sq("""with worst as (select loan_id, max(days_late) worst_late from fct_installments
+                                 where customer_id in {scope} group by 1)
+                  select date_trunc('quarter', disbursement_date) vintage, product_type, count(*) loans,
+                         avg((l.dpd > 30 or coalesce(w.worst_late, 0) > 30)::int) ever_30_rate,
+                         avg((loan_status = 'DEFAULTED')::int) default_rate
+                  from fct_loans l left join worst w using (loan_id)
+                  where l.customer_id in {scope} group by 1, 2 order by 1""")
+        tot = v.assign(e=v.ever_30_rate * v.loans, d=v.default_rate * v.loans).groupby("vintage", as_index=False) \
+               .agg(loans=("loans", "sum"), e=("e", "sum"), d=("d", "sum"))
+        tot["ever_30_rate"], tot["default_rate"] = tot.e / tot.loans, tot.d / tot.loans
+        fig = go.Figure([go.Bar(x=tot.vintage, y=tot.loans, name=cols("loans"), marker_color="#CBD5E1", yaxis="y2"),
+                         go.Scatter(x=tot.vintage, y=tot.ever_30_rate, name=cols("ever_30_rate"), line=dict(color=AMBER, width=3)),
+                         go.Scatter(x=tot.vintage, y=tot.default_rate, name=cols("default_rate"), line=dict(color=RED, width=3))])
+        fig.update_layout(title=t("Vintage curve: quality of each disbursement quarter"), yaxis=dict(tickformat=".0%"),
+                          yaxis2=dict(overlaying="y", side="right", showgrid=False))
+        chart(fig, 380)
+        st.caption(t("Recent quarters look better partly because their loans have had less time to go bad (immature vintages)."))
+        chart(px.line(v, x="vintage", y="default_rate", color="product_type", markers=True,
+                      title=t("Default rate by vintage and product"), labels=L("vintage", "default_rate", "product_type")), 340)
+        download(v, "vintages")
+
+    # 3. score validation: does the credit score / risk band at disbursement separate good from bad loans?
+    with tabs[2]:
+        s = sq("""select l.loan_id, l.loan_status, l.dpd, d.credit_score, d.risk_band
+                  from fct_loans l left join dim_customers d using (customer_sk)
+                  where l.customer_id in {scope} and (l.loan_status <> 'ACTIVE' or l.dpd > 0)""")
+        s["bad"] = (s.loan_status == "DEFAULTED").astype(int)
+        auc = _auc(s.credit_score, s.bad)
+        gini = 2 * auc - 1 if auc == auc else float("nan")
+        band = s.groupby("risk_band", as_index=False).agg(loans=("loan_id", "count"), default_rate=("bad", "mean"))
+        s["score_band"] = (s.credit_score // 50 * 50).astype("Int64").astype(str) + "+"
+        sb = s.groupby("score_band", as_index=False).agg(loans=("loan_id", "count"), default_rate=("bad", "mean"))
+        kpi_cards([(t("AUC of the credit score"), f"{auc:.2f}", "🎯", "blue", t("0.50 = no better than chance · 0.70+ = useful")),
+                   (t("Gini"), f"{gini:.2f}", "📐", "purple", t("2 × AUC − 1")),
+                   (t("Default rate HIGH band"), f"{band.set_index('risk_band').default_rate.get('HIGH', float('nan')):.1%}", "🔴", "red"),
+                   (t("Default rate LOW band"), f"{band.set_index('risk_band').default_rate.get('LOW', float('nan')):.1%}", "🟢", "green")])
+        c1, c2 = st.columns(2)
+        with c1:
+            chart(px.bar(band, x="risk_band", y="default_rate", color="risk_band", color_discrete_map=BAND_COLORS,
+                         category_orders={"risk_band": BAND_ORDER}, title=t("Default rate by risk band at disbursement"),
+                         labels=L("risk_band", "default_rate")), 340)
+        with c2:
+            chart(px.bar(sb[sb.loans >= 30], x="score_band", y="default_rate", color_discrete_sequence=[NAVY],
+                         title=t("Default rate by credit score (bands with 30+ loans)"), labels=L("score_band", "default_rate")), 340)
+        if auc == auc and auc < 0.6:
+            st.warning(t("Finding: the credit score does not separate defaulters from good payers (AUC close to 0.5). "
+                         "Defaults in this data do not depend on the score, so approving or pricing by risk band would not "
+                         "reduce losses. Recommendation: recalibrate the scorecard on repayment history before using it."))
+        st.caption(t("Loans that had a chance to show their outcome: closed, defaulted, or with days past due."))
+
+    # 4. collections: which channel recovers, at which delinquency stage
+    with tabs[3]:
+        ch = sq("""select channel, count(*) actions, sum(amount_due) amount_due, sum(recovery_amount) recovered,
+                          sum(recovery_amount) / nullif(sum(amount_due), 0) recovery_rate,
+                          avg(has_recovery::int) success_rate, avg(dpd_at_action) avg_dpd
+                   from fct_collections where customer_id in {scope} group by 1 order by recovered desc""")
+        c1, c2 = st.columns(2)
+        with c1:
+            chart(px.bar(ch, x="channel", y="recovery_rate", color="channel", title=t("Recovery rate by channel"),
+                         labels=L("channel", "recovery_rate")), 340)
+        with c2:
+            bk = sq("""select dpd_bucket, count(*) actions, sum(recovery_amount) / nullif(sum(amount_due), 0) recovery_rate
+                       from fct_collections where customer_id in {scope} group by 1""")
+            chart(px.bar(bk, x="dpd_bucket", y="recovery_rate", color="dpd_bucket", color_discrete_map={**BUCKET_COLORS, "90+": RED},
+                         category_orders={"dpd_bucket": ["1-30", "31-60", "61-90", "90+"]},
+                         title=t("Recovery rate by days past due at the action"), labels=L("dpd_bucket", "recovery_rate")), 340)
+        table(ch)
+        o = sq("""select date_trunc('month', collection_date) as month, outcome, count(*) actions from fct_collections
+                  where customer_id in {scope} group by 1, 2 order by 1""")
+        chart(px.area(o, x="month", y="actions", color="outcome", title=t("Collection outcomes per month"),
+                      labels=L("month", "actions", "outcome")), 340)
+        st.caption(t("Early action pays: recovery falls sharply once an installment is more than 30 days late."))
+        download(ch, "collections_by_channel")
+
+    # 5. risk migration between consecutive customer versions (SCD2 history in dim_customers)
+    with tabs[4]:
+        m = sq("""with v as (select customer_id, risk_band,
+                                    lag(risk_band) over (partition by customer_id order by valid_from) prev_band
+                             from dim_customers where customer_id in {scope})
+                  select prev_band from_band, risk_band to_band, count(*) changes from v where prev_band is not null
+                  group by 1, 2""")
+        if m.empty:
+            st.info(t("No history yet."))
+        else:
+            mat = m.pivot_table(index="from_band", columns="to_band", values="changes", aggfunc="sum", fill_value=0) \
+                   .reindex(index=BAND_ORDER, columns=BAND_ORDER, fill_value=0)
+            pct = mat.div(mat.sum(axis=1), axis=0)
+            rank = {b: i for i, b in enumerate(BAND_ORDER)}
+            down = int(m[m.apply(lambda r: rank[r.to_band] > rank[r.from_band], axis=1)].changes.sum())
+            up = int(m[m.apply(lambda r: rank[r.to_band] < rank[r.from_band], axis=1)].changes.sum())
+            kpi_cards([(t("Downgrades"), f"{down:,}", "📉", "red", t("to a riskier band")),
+                       (t("Upgrades"), f"{up:,}", "📈", "green", t("to a safer band")),
+                       (t("Net migration"), f"{down - up:+,}", "⚖️", "amber" if down > up else "teal",
+                        t("positive = portfolio getting riskier")), (t("Customer versions"), f"{int(m.changes.sum()):,}", "🗂️", "navy")])
+            fig = px.imshow(pct, text_auto=".0%", color_continuous_scale="Blues", aspect="auto",
+                            labels=dict(x=cols("to_band"), y=cols("from_band"), color="%"),
+                            title=t("Risk band migration matrix (row = from, column = to)"))
+            chart(fig, 380)
+            cur = sq("select risk_band, count(*) customers from dim_customers where is_current and customer_id in {scope} group by 1")
+            chart(px.pie(cur, names="risk_band", values="customers", hole=.55, color="risk_band", color_discrete_map=BAND_COLORS,
+                         title=t("Customers by current risk band")), 320)
+
+    # 6. limits and concentration
+    with tabs[5]:
+        u = sq("""with lim as (select customer_id, credit_limit from stg_credit_limits
+                               qualify row_number() over (partition by customer_id order by effective_date desc, limit_id desc) = 1),
+                       bal as (select customer_id, sum(loan_amount - principal_paid_amount) principal
+                               from fct_loans where loan_status <> 'CLOSED' and customer_id in {scope} group by 1)
+                  select customer_id, principal, credit_limit, principal / nullif(credit_limit, 0) utilisation
+                  from bal join lim using (customer_id)""")
+        if len(u):
+            u["band"] = pd.cut(u.utilisation, [-1, .25, .5, .75, 1.0, float("inf")],
+                               labels=["0-25%", "25-50%", "50-75%", "75-100%", "> 100%"])
+            ub = u.groupby("band", observed=False, as_index=False).agg(customers=("customer_id", "count"))
+            over = int((u.utilisation > 1).sum())
+            kpi_cards([(t("Customers with open loans"), f"{len(u):,}", "👥", "blue"),
+                       (t("Median limit utilisation"), f"{u.utilisation.median():.0%}", "📊", "teal", t("open principal ÷ current limit")),
+                       (t("Above their limit"), f"{over:,}", "⛔", "red", f"{over / len(u):.0%} {t('of customers')}")])
+            chart(px.bar(ub, x="band", y="customers", color="band",
+                         color_discrete_sequence=[GREEN, TEAL, BLUE, AMBER, RED],
+                         title=t("Limit utilisation"), labels=L("band", "customers")), 320)
+            if over:
+                st.warning(t("Customers above their credit limit come from older batches, generated before the limit "
+                             "check was added to the source (fixed 2026-12-07): exposure control would flag them."))
+        cc = sq("""select d.city, d.segment, sum(l.current_balance) outstanding,
+                          sum(l.current_balance) filter (where l.dpd > 90) npl_balance
+                   from fct_loans l join dim_customers d on d.customer_id = l.customer_id and d.is_current
+                   where l.loan_status <> 'CLOSED' and l.customer_id in {scope} group by 1, 2""")
+        city = cc.groupby("city", as_index=False)[["outstanding", "npl_balance"]].sum().sort_values("outstanding", ascending=False)
+        city["share"] = city.outstanding / city.outstanding.sum() if len(city) else 0
+        city["npl_ratio"] = city.npl_balance / city.outstanding
+        hhi = float((city.share ** 2).sum()) if len(city) else 0
+        top3 = float(city.share.head(3).sum()) if len(city) else 0
+        st.caption(f"{t('Top 3 governorates hold')} **{top3:.0%}** {t('of outstanding')} · HHI {hhi:.3f} "
+                   f"({t('below 0.15 = not concentrated')})")
+        c1, c2 = st.columns(2)
+        with c1:
+            chart(px.bar(city.head(10).iloc[::-1], y="city", x="outstanding", orientation="h", color="npl_ratio",
+                         color_continuous_scale="Reds", title=t("Top 10 governorates by outstanding"),
+                         labels=L("city", "outstanding", "npl_ratio")), 400)
+        with c2:
+            chart(px.treemap(cc, path=["segment", "city"], values="outstanding", color="segment",
+                             title=t("Outstanding: segment → governorate")), 400)
+        table(city)
+        download(city, "concentration_by_governorate")
+
+    # 7. data quality of the Snowflake data (live checks + what was fixed at the source)
+    with tabs[6]:
+        dq = sq("""select
+              (select count(*) from fct_collections where customer_id in {scope}) collections,
+              (select count(*) from fct_collections c join fct_installments i using (installment_sk)
+                 where c.customer_id in {scope} and i.loan_id = c.loan_id) collections_linked,
+              (select count(*) from fct_loans l join dim_customers d on d.customer_id = l.customer_id and d.is_current
+                 where l.customer_id in {scope} and l.disbursement_date < d.onboarding_date) loans_before_onboarding,
+              (select count(*) from fct_loans where customer_id in {scope}) loans,
+              (select count(*) - count(distinct national_id) from dim_customers where is_current and customer_id in {scope}) dup_national_ids,
+              (select count(*) from (select customer_id from dim_customers where customer_id in {scope} and is_current
+                                     group by 1 having count(*) > 1)) customers_with_2_current""").iloc[0]
+        kpi_cards([(t("Collections linked to their loan"), f"{dq.collections_linked / max(dq.collections, 1):.1%}", "🔗",
+                    "green", f"{int(dq.collections_linked):,} / {int(dq.collections):,}"),
+                   (t("Loans before onboarding"), f"{int(dq.loans_before_onboarding):,}", "📆", "amber",
+                    f"{dq.loans_before_onboarding / max(dq.loans, 1):.0%} {t('of loans, older batches')}"),
+                   (t("Duplicate national IDs"), f"{int(dq.dup_national_ids):,}", "🪪", "red", t("older batches")),
+                   (t("Customers with 2 current versions"), f"{int(dq.customers_with_2_current):,}", "🗂️", "teal")])
+        st.markdown(t("**Found and fixed at the source on 2026-12-07** (generator, loader and dbt):") + "\n\n- "
+                    + "\n- ".join([t("Collections: LOAN_ID and INSTALLMENT_ID were swapped by a positional COPY — 39,600 rows repaired, loader now names its columns."),
+                                   t("Silver / Gold had stopped refreshing on 2026-12-04 — rebuilt; the loader now reports a failed rebuild."),
+                                   t("dim_customers kept no history — rebuilt as SCD Type 2 from the dated updates."),
+                                   t("New batches: loans start after onboarding and within the credit limit, unique national IDs, one update per day.")]))
+        st.caption(t("The remaining counts above come from the first load and older batches; new data passes every rule."))
+
+
 # ─────────────────────────── 10. Snowflake ───────────────────────────
-# Shady 2026-12-07: the tables taken from Snowflake are shown here next to our own data. bronze/snowflake_sync.py copies
-# them into the warehouse (schema "snowflake"); this page only reads that copy. Their columns are unknown in advance, so a
-# role without full personal data never sees a column whose name looks personal.
+# Shady 2026-12-07: the tables the team built in Snowflake, shown next to our own data. bronze/snowflake_sync.py copies
+# them (Gold + the limits table) into warehouse/snowflake.duckdb and the copy refreshes itself (sfdata). Their columns
+# are not ours, so a role without full personal data never sees a column whose name looks personal.
 PERSONAL = ("name", "phone", "mobile", "email", "mail", "national", "ssn", "passport", "address", "birth", "iban", "card_number")
 
 
@@ -665,29 +965,33 @@ def _personal(col: str) -> bool:
 
 def snowflake():
     guard("snowflake")
-    st.title("❄️ " + t("Snowflake data"))
-    tabs = q(user(), """select table_name, estimated_size rows, column_count from duckdb_tables()
-                        where schema_name = 'snowflake' order by table_name""", unscoped=True)
+    sf = _sf_header("❄️ " + t("Snowflake data"))
+    tabs = sf.raw("""select table_name, estimated_size rows, column_count from duckdb_tables()
+                     where table_name <> '_meta' order by table_name""")
     log = ROOT / "lake" / "_audit" / "snowflake_sync_log.csv"
-    if tabs.empty:
-        st.info(t("No Snowflake tables yet.") + " " +
-                t("Ask the administrator to connect Snowflake: python bronze\\snowflake_sync.py --setup, then copy the tables."))
-        return
     last = pd.read_csv(log) if log.exists() else pd.DataFrame()
     kpi_cards([(t("Snowflake tables"), len(tabs), "❄️", "blue"),
                (t("Rows"), f"{int(tabs['rows'].sum()):,}", "🧮", "teal"),
-               (t("Last copy"), str(last["synced_at"].max())[:16] if not last.empty else "—", "🕒", "green")])
+               (t("Last copy"), str(sf.meta().get("synced_at", "—"))[:16].replace("T", " "), "🕒", "green")])
+    if user().execute and st.button("🔄 " + t("Copy from Snowflake now")):
+        import ops
+        with st.spinner(t("Running…")):
+            try:
+                ok, _ = ops.run_job("snowflake", user().username)
+            except RuntimeError:
+                ok = False
+        st.cache_data.clear()
+        (st.success if ok else st.error)(t("Finished") if ok else t("Failed"))
     name = st.selectbox(t("Table"), tabs["table_name"].tolist())
     if name not in set(tabs["table_name"]):
         st.stop()
     ident = '"' + name.replace('"', '') + '"'
-    cols_df = q(user(), f"describe snowflake.{ident}", unscoped=True)
-    all_cols = [c for c in cols_df["column_name"] if c != "_synced_at"]
+    all_cols = [c for c in sf.raw(f"describe {ident}")["column_name"]]
     hidden = [c for c in all_cols if _personal(c)] if user().pii != "full" else []
     shown = [c for c in all_cols if c not in hidden]
     sel = ", ".join('"' + c.replace('"', '') + '"' for c in shown) or "1"
-    df = q(user(), f"select {sel} from snowflake.{ident} limit 1000", unscoped=True)
-    n = int(q(user(), f"select count(*) n from snowflake.{ident}", unscoped=True).iloc[0]["n"])
+    df = sf.raw(f"select {sel} from {ident} limit 1000")
+    n = int(sf.raw(f"select count(*) n from {ident}").iloc[0]["n"])
     st.caption(f"{t('Rows')}: {n:,} · {t('Columns')}: {len(all_cols)}"
                + (f" · {t('Hidden for your role (personal data)')}: {', '.join(hidden)}" if hidden else ""))
 
@@ -702,18 +1006,20 @@ def snowflake():
     st.subheader(t("Column profile"))
     table(pd.DataFrame(prof))
 
-    cats = [c for c in shown if df[c].dtype == object and 1 < df[c].nunique() <= 30]
-    nums = [c for c in shown if pd.api.types.is_numeric_dtype(df[c]) and not c.lower().endswith("id")]
-    dates = [c for c in shown if pd.api.types.is_datetime64_any_dtype(df[c])]
+    cats = [c for c in shown if (df[c].dtype == object or pd.api.types.is_string_dtype(df[c]))
+            and 1 < df[c].nunique() <= 30]
+    nums = [c for c in shown if pd.api.types.is_numeric_dtype(df[c]) and not pd.api.types.is_bool_dtype(df[c])
+            and not c.lower().endswith("id")]
+    dates = [c for c in shown if pd.api.types.is_datetime64_any_dtype(df[c])
+             or (len(df) and df[c].dtype == object and df[c].dropna().map(lambda x: hasattr(x, "year")).all())]
     if cats:
         c = cats[0]
-        top = q(user(), f'select "{c}" v, count(*) n from snowflake.{ident} group by 1 order by 2 desc limit 15', unscoped=True)
+        top = sf.raw(f'select "{c}" v, count(*) n from {ident} group by 1 order by 2 desc limit 15')
         st.subheader(f"{t('Top values')} — {c}")
         chart(px.bar(top, x="n", y="v", orientation="h", color_discrete_sequence=[TEAL], labels={"n": t("Rows"), "v": c}), 380)
     if dates and nums:
         d, m = dates[0], nums[0]
-        ts = q(user(), f'select date_trunc(\'month\', "{d}") period, sum("{m}") total from snowflake.{ident} '
-                       f'group by 1 order by 1', unscoped=True)
+        ts = sf.raw(f'select date_trunc(\'month\', "{d}") period, sum("{m}") total from {ident} group by 1 order by 1')
         st.subheader(f"{t('Over time')} — {m}")
         chart(px.line(ts, x="period", y="total", markers=True, color_discrete_sequence=[BLUE],
                       labels={"period": d, "total": m}), 320)
@@ -733,4 +1039,5 @@ PAGES = {
     "admin": ("Users & permissions", "🔐", admin),
     "operations": ("Operations", "⚙️", operations),
     "snowflake": ("Snowflake data", "❄️", snowflake),
+    "portfolio": ("Lending portfolio report", "🏦", portfolio),
 }

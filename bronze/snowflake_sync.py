@@ -1,18 +1,23 @@
 """
-Snowflake tables -> the warehouse, so the dashboard shows them next to our own data (Shady 2026-12-07:
-"هناخد 6 جداول من سنو فليك ... تتعرض على الداشبورد عندنا").
+Snowflake tables -> a local copy the dashboard reads (Shady 2026-12-07: "هناخد 6 جداول من سنو فليك ... تتعرض على
+الداشبورد عندنا", then "اربط الداشبورد تكون بتتحدث من الجولد").
 
-    python bronze\\snowflake_sync.py --setup     # connection details (password typed hidden), lists the tables, you pick up to 6
-    python bronze\\snowflake_sync.py             # copies the chosen tables into warehouse/fintech.duckdb, schema "snowflake"
-    python bronze\\snowflake_sync.py --test      # connects and lists the tables only
+    python bronze\\snowflake_sync.py --setup            # connection details (password typed hidden), pick up to 6 tables
+    python bronze\\snowflake_sync.py                    # copy the chosen tables now
+    python bronze\\snowflake_sync.py --if-older 1800    # copy only if the local copy is older than 30 min (dashboard)
+    python bronze\\snowflake_sync.py --test             # connect and list the tables only
 
-The connection lives in snowflake.env at the project root (git-ignored: the repository is public). Each run is
-logged to lake/_audit/snowflake_sync_log.csv (rows read = rows written, like the Bronze load log). A copy, not a
-live link: the dashboard reads the local warehouse, so a slow or stopped Snowflake warehouse never blocks it.
+Tables are named in snowflake.env (git-ignored: the repository is public), SF_TABLES=GOLD.FCT_LOANS,... or bare names
+from SF_SCHEMA. The copy is a separate DuckDB file, warehouse/snowflake.duckdb, built in a temporary file and swapped in
+only when EVERY table loaded and reconciled (rows read = rows written): the dashboard never sees a half-copied mix and
+the main warehouse (and its nightly dbt run) is never locked. One copy at a time (lock file). Each table is logged to
+lake/_audit/snowflake_sync_log.csv.
 """
+import argparse
 import csv
 import datetime as dt
 import getpass
+import os
 import re
 import sys
 import time
@@ -20,9 +25,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ENV = ROOT / "snowflake.env"
-WAREHOUSE = ROOT / "warehouse" / "fintech.duckdb"
+TARGET = ROOT / "warehouse" / "snowflake.duckdb"
 LOG = ROOT / "lake" / "_audit" / "snowflake_sync_log.csv"
-SCHEMA = "snowflake"
+LOCK = ROOT / "lake" / "_audit" / ".snowflake_sync.lock"
+LOCK_STALE = 30 * 60
 MAX_TABLES = 6
 MAX_ROWS = 2_000_000          # per table: protects the laptop; raise in snowflake.env (SF_MAX_ROWS) if needed
 FIELDS = ("SF_ACCOUNT", "SF_USER", "SF_PASSWORD", "SF_ROLE", "SF_WAREHOUSE", "SF_DATABASE", "SF_SCHEMA", "SF_TABLES")
@@ -54,6 +60,20 @@ def ident(name: str) -> str:
     return name
 
 
+def split_table(entry: str, cfg: dict) -> tuple:
+    """'GOLD.FCT_LOANS' or 'FCT_LOANS' (from SF_SCHEMA) -> (schema, table)."""
+    parts = entry.strip().split(".")
+    if len(parts) > 2:
+        raise ValueError(f"use SCHEMA.TABLE or TABLE: {entry!r}")
+    if len(parts) == 2:
+        return ident(parts[0]), ident(parts[1])
+    return ident(cfg["SF_SCHEMA"]), ident(parts[0])
+
+
+def chosen_tables(cfg: dict) -> list:
+    return [split_table(t, cfg) for t in cfg.get("SF_TABLES", "").split(",") if t.strip()][:MAX_TABLES]
+
+
 def connect(cfg: dict):
     import snowflake.connector
     return snowflake.connector.connect(
@@ -72,35 +92,33 @@ def list_tables(conn, cfg: dict) -> list:
     return [(r["name"], r.get("rows")) for r in rows]
 
 
-def fetch(conn, cfg: dict, table: str, max_rows: int):
+def fetch(conn, cfg: dict, schema: str, table: str, max_rows: int):
     """The table as a pandas DataFrame (at most max_rows rows) and the source row count."""
     import pandas as pd
-    full = f"{ident(cfg['SF_DATABASE'])}.{ident(cfg['SF_SCHEMA'])}.{ident(table)}"
+    full = f"{ident(cfg['SF_DATABASE'])}.{schema}.{table}"
     cur = conn.cursor()
-    cur.execute(f"SELECT COUNT(*) FROM {full}")
-    total = int(cur.fetchone()[0])
-    cur.execute(f"SELECT * FROM {full} LIMIT {int(max_rows)}")
     try:
-        df = cur.fetch_pandas_all()
-    except Exception:                                   # no Arrow result format: plain rows
-        cols = [d[0] for d in cur.description]
-        df = pd.DataFrame(cur.fetchall(), columns=cols)
+        cur.execute(f"SELECT COUNT(*) FROM {full}")
+        total = int(cur.fetchall()[0][0])               # fetch everything: the connector refuses a new query otherwise
+        cur.execute(f"SELECT * FROM {full} LIMIT {int(max_rows)}")
+        try:
+            df = cur.fetch_pandas_all()
+        except Exception:                               # no Arrow result format: plain rows
+            cols = [d[0] for d in cur.description]
+            df = pd.DataFrame(cur.fetchall(), columns=cols)
+    finally:
+        cur.close()
+    df.columns = [str(c).lower() for c in df.columns]
     return df, total
 
 
-def store(df, table: str, warehouse: Path = WAREHOUSE) -> int:
-    """Replace snowflake.<table> in the warehouse with df (+ _synced_at). -> rows written."""
-    import duckdb
+def store(con, df, table: str) -> int:
+    """Create <table> (lower case) in the open DuckDB file from df. -> rows written."""
     name = table.lower()
-    con = duckdb.connect(str(warehouse))
-    try:
-        con.execute(f"CREATE SCHEMA IF NOT EXISTS {SCHEMA}")
-        con.register("_sf_df", df)
-        con.execute(f'CREATE OR REPLACE TABLE {SCHEMA}."{name}" AS SELECT *, now() AS _synced_at FROM _sf_df')
-        con.unregister("_sf_df")
-        return int(con.execute(f'SELECT COUNT(*) FROM {SCHEMA}."{name}"').fetchone()[0])
-    finally:
-        con.close()
+    con.register("_sf_df", df)
+    con.execute(f'CREATE OR REPLACE TABLE "{name}" AS SELECT * FROM _sf_df').fetchall()   # finish before the next call
+    con.unregister("_sf_df")
+    return int(con.execute(f'SELECT COUNT(*) FROM "{name}"').fetchall()[0][0])
 
 
 def log(row: dict, path: Path = LOG) -> None:
@@ -113,33 +131,86 @@ def log(row: dict, path: Path = LOG) -> None:
         w.writerow(row)
 
 
-def sync(cfg: dict = None, conn=None, warehouse: Path = WAREHOUSE, log_path: Path = LOG) -> list:
+def age_seconds(target: Path = TARGET) -> float:
+    return time.time() - target.stat().st_mtime if target.exists() else float("inf")
+
+
+class Lock:
+    def __init__(self, path: Path = LOCK):
+        self.path = path
+
+    def __enter__(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        if self.path.exists() and time.time() - self.path.stat().st_mtime > LOCK_STALE:
+            self.path.unlink(missing_ok=True)                                  # left by a crashed copy
+        try:
+            self.fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            raise RuntimeError("a Snowflake copy is already running")
+        return self
+
+    def __exit__(self, *exc):
+        os.close(self.fd)
+        self.path.unlink(missing_ok=True)
+
+
+def _swap_in(tmp: Path, target: Path, tries: int = 20) -> None:
+    """Replace the copy atomically. A dashboard query may hold the old file open for a moment (Windows): retry."""
+    for i in range(tries):
+        try:
+            os.replace(tmp, target)
+            return
+        except PermissionError:
+            time.sleep(0.5)
+    raise RuntimeError(f"could not replace {target.name}: it stayed open (dashboard query?)")
+
+
+def sync(cfg: dict = None, conn=None, warehouse: Path = TARGET, log_path: Path = LOG, lock_path: Path = LOCK) -> list:
+    import duckdb
     cfg = cfg or read_env()
-    tables = [t.strip() for t in cfg.get("SF_TABLES", "").split(",") if t.strip()][:MAX_TABLES]
+    tables = chosen_tables(cfg)
     if not tables:
         raise SystemExit("no tables chosen: run  python bronze\\snowflake_sync.py --setup")
     max_rows = int(cfg.get("SF_MAX_ROWS") or MAX_ROWS)
-    own = conn is None
-    conn = conn or connect(cfg)
+    warehouse = Path(warehouse)
+    warehouse.parent.mkdir(parents=True, exist_ok=True)
+    tmp = warehouse.with_suffix(".tmp.duckdb")
     out = []
-    try:
-        for t in tables:
-            t0 = time.time()
-            row = {"synced_at": dt.datetime.now().isoformat(timespec="seconds"), "table": t}
-            try:
-                df, total = fetch(conn, cfg, t, max_rows)
-                written = store(df, t, warehouse)
-                row.update(rows_source=total, rows_written=written, capped=total > max_rows,
-                           status="loaded" if written == min(total, max_rows) else "mismatch")
-            except Exception as exc:
-                row.update(rows_source="", rows_written="", capped="", status=f"error: {str(exc)[:120]}")
-            row["seconds"] = round(time.time() - t0, 1)
-            log(row, log_path)
-            out.append(row)
-            print(f"{t}: {row['status']} ({row.get('rows_written', '')} of {row.get('rows_source', '')} rows, {row['seconds']} s)")
-    finally:
-        if own:
-            conn.close()
+    with Lock(lock_path):
+        tmp.unlink(missing_ok=True)
+        own = conn is None
+        conn = conn or connect(cfg)
+        con = duckdb.connect(str(tmp))
+        try:
+            started = dt.datetime.now().isoformat(timespec="seconds")
+            for schema, t in tables:
+                t0 = time.time()
+                row = {"synced_at": dt.datetime.now().isoformat(timespec="seconds"), "table": f"{schema}.{t}"}
+                try:
+                    df, total = fetch(conn, cfg, schema, t, max_rows)
+                    written = store(con, df, t)
+                    row.update(rows_source=total, rows_written=written, capped=total > max_rows,
+                               status="loaded" if written == min(total, max_rows) else "mismatch")
+                except Exception as exc:
+                    row.update(rows_source="", rows_written="", capped="", status=f"error: {str(exc)[:120]}")
+                row["seconds"] = round(time.time() - t0, 1)
+                log(row, log_path)
+                out.append(row)
+                print(f"{schema}.{t}: {row['status']} ({row.get('rows_written', '')} of {row.get('rows_source', '')} rows, "
+                      f"{row['seconds']} s)", flush=True)
+            con.execute("CREATE TABLE _meta (synced_at VARCHAR, source VARCHAR, tables VARCHAR)").fetchall()
+            con.execute("INSERT INTO _meta VALUES (?, ?, ?)",
+                        [started, f"{cfg.get('SF_ACCOUNT', '')}/{cfg.get('SF_DATABASE', '')}",
+                         ",".join(f"{s}.{t}" for s, t in tables)]).fetchall()
+        finally:
+            con.close()
+            if own:
+                conn.close()
+        if all(r["status"] == "loaded" for r in out):
+            _swap_in(tmp, warehouse)
+        else:
+            tmp.unlink(missing_ok=True)
+            print("NOT replaced: at least one table failed; the dashboard keeps the previous copy.", flush=True)
     return out
 
 
@@ -176,15 +247,25 @@ def setup():
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    if "--setup" in sys.argv:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--setup", action="store_true")
+    ap.add_argument("--test", action="store_true")
+    ap.add_argument("--if-older", type=int, default=0, help="skip if the copy is younger than this many seconds")
+    a = ap.parse_args()
+    if a.setup:
         setup()
-    elif "--test" in sys.argv:
+    elif a.test:
         c = read_env()
-        conn = connect(c)
+        cn = connect(c)
         try:
-            for n, r in list_tables(conn, c):
+            for n, r in list_tables(cn, c):
                 print(n, r)
         finally:
-            conn.close()
+            cn.close()
+    elif a.if_older and age_seconds() < a.if_older:
+        print(f"copy is {age_seconds() / 60:.0f} min old: nothing to do")
     else:
-        sync()
+        try:
+            sync()
+        except RuntimeError as exc:                                        # another copy running
+            print(exc)

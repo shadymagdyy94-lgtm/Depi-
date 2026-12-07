@@ -15,7 +15,7 @@ ACCESS = CONFIG / "access.yaml"
 USERS = CONFIG / "users.yaml"
 ROUNDS = 200_000
 PAGES = ["executive", "customer360", "lending", "collections", "risk", "retail", "data_quality", "admin", "operations",
-         "snowflake"]
+         "snowflake", "portfolio"]
 PII_LEVELS = ["full", "masked", "none"]
 ATTEMPTS = CONFIG / "login_attempts.json"      # failed logins per username (git-ignored)
 MAX_FAILS, WINDOW, LOCK = 5, 15 * 60, 15 * 60  # 5 wrong passwords in 15 min -> locked 15 min (audit 2026-11-29 #11)
