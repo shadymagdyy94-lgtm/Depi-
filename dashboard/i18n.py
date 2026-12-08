@@ -142,6 +142,8 @@ AR = {
     "Top values": "أكتر القيم", "Over time": "على مدار الوقت", "Hidden for your role (personal data)": "مخفي لدورك (بيانات شخصية)",
     "Copy from Snowflake now": "انسخ من Snowflake دلوقتي",
     "Copy the Snowflake tables into the warehouse": "انسخ جداول Snowflake للمستودع",
+    "Take the data from Snowflake into Bronze, then rebuild Silver and Gold": "هات الداتا من Snowflake للبرونز وبعدين ابني السيلفر والجولد",
+    "Copy the Snowflake Gold tables for the portfolio report": "انسخ جداول الجولد من Snowflake لتقرير المحفظة",
     # Lending portfolio report (2026-12-07)
     'Lending portfolio report': 'تقرير محفظة الإقراض',
     'Source': 'المصدر',

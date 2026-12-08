@@ -34,7 +34,7 @@ NS = uuid.UUID("6f1c3a52-9d1e-4b7a-8a3e-2f0c5d9b7e11")
 
 TABLES = ["Date", "Segment", "Customer", "Customer History", "Limit History", "Loans", "Installments",
           "Loan Performance", "Collections", "Portfolio Snapshot", "Risk Band Trend", "Risk Migration", "As Of Date"]
-SEGMENTS = ["Mass", "Affluent", "Premium", "SME Owner"]
+SEGMENTS = ["Mass", "Affluent", "Premium", "SME Owner", "Student"]   # Student: in the Snowflake source (2026-12-08)
 
 # (from table, from column, to table, to column) — "to" is the one side
 RELATIONSHIPS = [

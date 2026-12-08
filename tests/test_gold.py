@@ -48,10 +48,13 @@ def test_exposure_is_open_book_only(con):
     assert abs(gold - open_book) < 0.01
 
 
-def test_npl_ratio_matches_document(con):
-    # v1.2 §13.1: NPL ratio = 1.5% on the current data
+def test_npl_ratio_matches_silver_definition(con):
+    # v1.2 §13.1 definition: NPL balance (open, 90+ DPD or Default) / open balance. The value follows the source data
+    # (1.5% on the generated data, ~25% on the Snowflake source since 2026-12-08), so Gold is checked against Silver.
     npl = one(con, "select sum(npl_balance) / sum(open_balance) from gold.mart_loan_performance")[0]
-    assert 0.014 <= npl <= 0.016
+    ref = one(con, """select sum(case when is_open = 1 and (dpd >= 90 or loan_status = 'Default (NPL)') then outstanding_balance end)
+                             / sum(case when is_open = 1 then outstanding_balance end) from silver.fct_loans""")[0]
+    assert 0 < npl < 1 and abs(float(npl) - float(ref)) < 1e-6
 
 
 def test_recovery_rate_is_ratio_of_sums(con):

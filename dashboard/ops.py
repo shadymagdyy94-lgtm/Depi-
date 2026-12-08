@@ -24,9 +24,8 @@ P = ["--profiles-dir", "."]
 
 # key -> (English label, steps); each step = (cwd, argv)
 JOBS = {
-    "ingest": ("Load the extract into Bronze (days already loaded are skipped), then rebuild Silver and Gold", [
-        (str(ROOT), [PY, "bronze/ingest_bronze.py"]),
-        (DBT_DIR, [DBT, "build", *P]),
+    "ingest": ("Take the data from Snowflake into Bronze, then rebuild Silver and Gold", [
+        (str(ROOT), [PY, "bronze/snowflake_extract.py", "--run"]),      # Snowflake = the source system (2026-12-08)
         (DBT_DIR, [DBT, "test", "--select", "marts", "tag:gold", *P]),
     ]),
     "rebuild": ("Rebuild Silver and Gold with all tests", [
@@ -40,7 +39,7 @@ JOBS = {
     "tests": ("Run all data tests (no rebuild)", [
         (DBT_DIR, [DBT, "test", *P]),
     ]),
-    "snowflake": ("Copy the Snowflake tables into the warehouse", [
+    "snowflake": ("Copy the Snowflake Gold tables for the portfolio report", [
         (str(ROOT), [PY, "bronze/snowflake_sync.py"]),
     ]),
 }

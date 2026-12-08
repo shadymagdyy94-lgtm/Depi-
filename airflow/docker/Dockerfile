@@ -6,7 +6,7 @@ USER root
 RUN python -m venv /opt/dbt-venv && chown -R airflow: /opt/dbt-venv
 USER airflow
 RUN /opt/dbt-venv/bin/pip install --no-cache-dir dbt-core==1.12.7 dbt-duckdb==1.11.1 duckdb==2.0.1 pandas==3.1.1 \
-    pyarrow==26.0.1 pytest==9.2.0 python-dotenv==1.2.4
+    pyarrow==26.0.1 pytest==9.2.0 python-dotenv==1.2.4 snowflake-connector-python==5.2.0
 # The airflow-home volume mounts here: a fresh volume copies this owner, otherwise it is root-owned and sqlite can't open
 USER root
 RUN mkdir -p /opt/airflow/state && chown airflow: /opt/airflow/state

@@ -1,0 +1,4 @@
+role 'Segment Student'
+	modelPermission: read
+
+	tablePermission Segment = Segment[segment] = "Student"

@@ -34,7 +34,10 @@ class _DAG:
         return False
 
 
-def load():
+def load(source="files"):
+    """source="files": the original daily file drop ({{ ds }}); "snowflake": extract from Snowflake first (2026-12-08)."""
+    import os
+    os.environ["FINTECH_SOURCE"] = source
     TASKS.clear()
     mods = {"airflow": types.ModuleType("airflow"), "airflow.operators": types.ModuleType("airflow.operators"),
             "airflow.operators.bash": types.ModuleType("airflow.operators.bash"),
@@ -137,3 +140,17 @@ def test_azure_mode_refreshes_power_bi_service(monkeypatch):
     monkeypatch.delenv("FINTECH_ENV", raising=False)
     load()
     assert "refresh_powerbi.py" in TASKS["refresh_powerbi"].kw["bash_command"]
+
+
+def test_snowflake_source_extracts_first_and_uses_its_as_of_date():
+    load("snowflake")
+    ex = TASKS["extract_from_snowflake"]
+    assert "bronze/snowflake_extract.py --print-as-of" in ex.kw["bash_command"]
+    assert ex.downstream == [TASKS["wait_for_extract"]] and len(chain()) == 11
+    x = "{{ ti.xcom_pull(task_ids='extract_from_snowflake') }}"
+    assert TASKS["wait_for_extract"].kw["filepath"] == f"/opt/fintech/landing/{x}/_SUCCESS"
+    cmd = TASKS["ingest_bronze"].kw["bash_command"]
+    assert f"--extract-date {x}" in cmd and "--supersede" in cmd
+    for task in ("dbt_build_staging", "dbt_snapshot", "dbt_build_silver", "dbt_build_gold"):
+        assert x in TASKS[task].kw["bash_command"] and "{{ ds }}" not in TASKS[task].kw["bash_command"], task
+    load("files")
