@@ -6,7 +6,7 @@ fintech:
   outputs:
     local:
       type: duckdb
-      path: "../warehouse/fintech.duckdb"
+      path: "{{ env_var('FINTECH_WAREHOUSE', '../warehouse/fintech.duckdb') }}"   # autosync builds in a copy
       schema: silver
       threads: 4
     synapse:

@@ -28,6 +28,7 @@ Run:
 import argparse
 import csv
 import hashlib
+import os
 import shutil
 import sys
 import time
@@ -44,7 +45,7 @@ SOURCE = ROOT / "data" / "csv"
 LAKE = ROOT / "lake"
 BRONZE = LAKE / "bronze"
 LOG = LAKE / "_audit" / "bronze_load_log.csv"
-WAREHOUSE = ROOT / "warehouse" / "fintech.duckdb"
+WAREHOUSE = Path(os.getenv("FINTECH_WAREHOUSE", ROOT / "warehouse" / "fintech.duckdb"))   # autosync: a copy
 DEFAULT_EXTRACT = "2026-11-22"          # as-of date of the generated source data (data_generation)
 LOG_FIELDS = ["batch_id", "table", "extract_date", "source_file", "source_sha256", "rows_source", "rows_written",
               "status", "seconds", "ingestion_time", "source_path"]

@@ -26,6 +26,18 @@ st.session_state.setdefault("lang", "ar")
 # Both palettes are in .streamlit/config.toml ([theme.light] / [theme.dark]); the page CSS and the charts follow the
 # active one. (Switching the theme from Python each run made the browser re-render in a loop - 2026-11-30.)
 st.session_state["mode"] = "dark" if st.context.theme.type == "dark" else "light"
+
+
+def snowflake_status() -> str:
+    """Sidebar line: when the data was last checked against / updated from Snowflake (bronze/snowflake_autosync.py)."""
+    from datetime import datetime
+    from data import ROOT
+    audit = ROOT / "lake" / "_audit"
+    chk, upd = audit / "snowflake_last_check.txt", audit / "snowflake_signature.json"
+    hm = lambda p: datetime.fromtimestamp(p.stat().st_mtime).strftime("%H:%M") if p.exists() else "—"  # noqa: E731
+    return f"❄️ Snowflake · {t('checked')} {hm(chk)} · {t('data updated')} {hm(upd)}"
+
+
 with st.sidebar:
     st.session_state["lang"] = "ar" if st.radio(t("Language"), ["العربية", "English"], horizontal=True,
                                                index=0 if st.session_state["lang"] == "ar" else 1) == "العربية" else "en"
@@ -181,6 +193,7 @@ else:
     st.session_state["user"] = user
     with st.sidebar:
         st.markdown(f"**{user.name}**  \n{t(user.department_name)}  \n_{t(user.role_label)}_")
+        st.caption(snowflake_status())
         if st.button(t("Sign out")):
             sign_out()
             st.rerun()

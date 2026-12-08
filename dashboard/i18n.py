@@ -145,6 +145,7 @@ AR = {
     "Take the data from Snowflake into Bronze, then rebuild Silver and Gold": "هات الداتا من Snowflake للبرونز وبعدين ابني السيلفر والجولد",
     "Copy the Snowflake Gold tables for the portfolio report": "انسخ جداول الجولد من Snowflake لتقرير المحفظة",
     # Lending portfolio report (2026-12-07)
+    "checked": "آخر فحص", "data updated": "آخر تحديث للداتا",
     'Lending portfolio report': 'تقرير محفظة الإقراض',
     'Source': 'المصدر',
     'min ago': 'دقيقة فاتت',

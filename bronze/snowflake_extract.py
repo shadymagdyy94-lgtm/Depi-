@@ -40,6 +40,8 @@ from contract import TABLES  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 LANDING = ROOT / "landing"
+# our tables that carry Snowflake data (re-delivered on every change); accounts / cards / transactions stay empty
+SNOWFLAKE_TABLES = ["customers", "loans", "installments", "collections", "limits", "customer_snapshots"]
 RAW = ["CUSTOMERS", "CUSTOMER_UPDATES", "LOANS", "INSTALLMENTS", "COLLECTIONS", "CREDIT_LIMITS"]
 
 MAPPING_SQL = {
@@ -164,7 +166,8 @@ def extract(cfg: dict = None, con=None, landing: Path = LANDING) -> tuple:
 def run_pipeline(folder: Path, as_of) -> None:
     py = sys.executable
     steps = [
-        ([py, "bronze/ingest_bronze.py", "--extract-date", str(as_of), "--source-dir", str(folder), "--supersede"], ROOT),
+        ([py, "bronze/ingest_bronze.py", "--extract-date", str(as_of), "--source-dir", str(folder), "--supersede",
+          "--tables", *SNOWFLAKE_TABLES], ROOT),
         ([str(Path(py).parent / "dbt"), "build", "--profiles-dir", "."], ROOT / "dbt"),
     ]
     for cmd, cwd in steps:

@@ -1,6 +1,7 @@
 """Read-only data access for the dashboard. Every customer-level query goes through the user's scope (row-level
 security on the server: segments / cities from the role), so a page can never show rows outside the role."""
 import re
+import time
 from pathlib import Path
 
 import duckdb
@@ -11,6 +12,14 @@ ROOT = Path(__file__).resolve().parents[1]
 WAREHOUSE = ROOT / "warehouse" / "fintech.duckdb"
 
 
+
+
+def warehouse_version() -> float:
+    """Part of every cache key: a new warehouse (Snowflake autosync swaps one in) shows at once, not after a timer."""
+    try:
+        return WAREHOUSE.stat().st_mtime
+    except OSError:
+        return 0.0
 
 
 def _lit(values) -> str:
@@ -28,11 +37,18 @@ def scope_sql(user) -> str:
     return f"(select customer_id from silver.stg_customers where {where})"
 
 
-@st.cache_data(ttl=600, show_spinner=False)
-def _run(sql: str, params: tuple) -> pd.DataFrame:
+@st.cache_data(ttl=3600, show_spinner=False)
+def _run(sql: str, params: tuple, version: float = 0.0) -> pd.DataFrame:
     # a short-lived read-only connection per query: a long-lived one would lock the DuckDB file against the nightly
     # dbt run (single writer). Results are cached 10 min, so this costs little. (On Synapse this is a pooled login.)
-    con = duckdb.connect(str(WAREHOUSE), read_only=True)
+    for attempt in range(6):                       # the Snowflake autosync may be swapping a new warehouse in right now
+        try:
+            con = duckdb.connect(str(WAREHOUSE), read_only=True)
+            break
+        except (duckdb.IOException, duckdb.Error):
+            if attempt == 5:
+                raise
+            time.sleep(0.5)
     try:
         return con.execute(sql, list(params)).df()
     finally:
@@ -52,7 +68,7 @@ def q(user, sql: str, params: tuple = (), unscoped: bool = False) -> pd.DataFram
     if CUSTOMER_DATA.search(sql) and "{scope}" not in sql:
         if not (unscoped and (user.can("data_quality") or user.admin)):
             raise PermissionError("customer-level query without {scope} refused")
-    return _run(sql.replace("{scope}", scope_sql(user)), tuple(params))
+    return _run(sql.replace("{scope}", scope_sql(user)), tuple(params), warehouse_version())
 
 
 def mask_name(name: str) -> str:

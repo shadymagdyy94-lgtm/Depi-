@@ -41,6 +41,7 @@ LAYER = "--indirect-selection cautious"   # a layer's build runs only tests whos
 POOL = ("echo 'sql pool {action}: skipped (local)'" if LOCAL else
         "az synapse sql pool {action} --workspace-name $SYNAPSE_WORKSPACE --name $SYNAPSE_POOL --resource-group $AZ_RG")
 UPLOAD = "echo 'ADLS upload: skipped (local)'" if LOCAL else f"{PY} bronze/upload_adls.py"
+SOURCE_TABLES = ["customers", "loans", "installments", "collections", "limits", "customer_snapshots"]   # = snowflake_extract.SNOWFLAKE_TABLES
 FRESH_SLA = 26 * 3600                     # seconds; same as error_after in dbt/models/sources.yml
 
 default_args = {"retries": 2, "retry_delay": timedelta(minutes=5), "email_on_failure": True,
@@ -55,7 +56,7 @@ with DAG("fintech_customer360", start_date=datetime(2026, 11, 22), schedule="0 2
                                   poke_interval=300, timeout=2 * 3600, mode="reschedule")
     ingest_bronze = BashOperator(task_id="ingest_bronze",
                                  bash_command=f"{PY} bronze/ingest_bronze.py --extract-date {EXTRACT} --source-dir {LANDING}"
-                                              + (" --supersede" if SNOWFLAKE else "") + f" && {UPLOAD}")
+                                              + (" --supersede --tables " + " ".join(SOURCE_TABLES) if SNOWFLAKE else "") + f" && {UPLOAD}")
     bronze_checks = BashOperator(task_id="bronze_contract_checks",
                                  bash_command=f"cd {PROJECT} && BRONZE_TEST_EXTRACT_DATE={EXTRACT} {PYBIN} -m pytest tests/test_bronze.py -q -p no:cacheprovider")
     resume_pool = BashOperator(task_id="resume_sql_pool", bash_command=POOL.format(action="resume"))
