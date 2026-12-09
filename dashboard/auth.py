@@ -15,7 +15,7 @@ ACCESS = CONFIG / "access.yaml"
 USERS = CONFIG / "users.yaml"
 ROUNDS = 200_000
 PAGES = ["executive", "customer360", "lending", "collections", "risk", "retail", "data_quality", "admin", "operations",
-         "snowflake", "portfolio"]
+         "snowflake", "portfolio", "layers"]
 PII_LEVELS = ["full", "masked", "none"]
 ATTEMPTS = CONFIG / "login_attempts.json"      # failed logins per username (git-ignored)
 MAX_FAILS, WINDOW, LOCK = 5, 15 * 60, 15 * 60  # 5 wrong passwords in 15 min -> locked 15 min (audit 2026-11-29 #11)
@@ -23,10 +23,15 @@ MAX_FAILS, WINDOW, LOCK = 5, 15 * 60, 15 * 60  # 5 wrong passwords in 15 min -> 
 
 def load_access() -> dict:
     a = yaml.safe_load(ACCESS.read_text(encoding="utf-8"))
+    import ops
     for name, r in a["roles"].items():               # a typo in the config must stop the app, not open data
-        bad = [p for p in r["pages"] if p not in PAGES]
+        bad = [p for p in r["pages"] if p not in PAGES] + [j for j in r.get("jobs", []) if j not in ops.JOBS]
         if bad or r["pii"] not in PII_LEVELS:
-            raise ValueError(f"role {name}: unknown pages {bad} or pii {r['pii']!r}")
+            raise ValueError(f"role {name}: unknown pages / jobs {bad} or pii {r['pii']!r}")
+        if [x for x in r.get("layers", []) if x not in ("bronze", "silver", "gold")]:
+            raise ValueError(f"role {name}: unknown layers")
+        if r.get("jobs") and "operations" not in r["pages"]:
+            raise ValueError(f"role {name}: jobs need the operations page")
     return a
 
 
@@ -73,9 +78,14 @@ class User:
     must_change: bool = False    # first login with an issued password -> the user must set their own
     execute: bool = False        # role may CHANGE things: edit users, run the pipeline (read + execute, 2026-11-30)
     theme: str = "light"         # the user's display mode: light / dark
+    jobs: tuple = ()             # operations jobs this role may run (2026-12-09); an execute role runs every job
+    layers: tuple = ()           # warehouse layers readable on the "layers" page (bronze / silver / gold)
 
     def can(self, page: str) -> bool:
         return page in self.pages
+
+    def can_run(self, job: str) -> bool:
+        return job in self.jobs
 
 
 _DUMMY = None  # set below (needs hash_password)
@@ -145,10 +155,14 @@ def build_user(username: str, u: dict) -> User:
     a = load_access()
     r = a["roles"][u["role"]]
     dept = a["departments"].get(u["department"], {"name": u["department"]})
+    execute = bool(r.get("execute", False))
+    import ops                                   # the job keys live with the jobs (ops imports nothing from here)
+    jobs = tuple(ops.JOBS) if execute else tuple(r.get("jobs", []))
     return User(username, u["name"], u["department"], dept["name"], u["role"], r["label"], tuple(r["pages"]),
                 tuple(r["segments"]), tuple(r["cities"]), r["pii"], bool(r["export"]), bool(r["admin"]),
-                int(u.get("pw_version", 0)), bool(u.get("must_change", False)), bool(r.get("execute", False)),
-                "dark" if u.get("theme") == "dark" else "light")
+                int(u.get("pw_version", 0)), bool(u.get("must_change", False)), execute,
+                "dark" if u.get("theme") == "dark" else "light", jobs,
+                tuple(r.get("layers", ["bronze", "silver", "gold"] if "layers" in r["pages"] else [])))
 
 
 def set_theme(username: str, mode: str) -> None:

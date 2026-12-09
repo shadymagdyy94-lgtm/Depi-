@@ -513,7 +513,8 @@ def admin():
     st.subheader(t("Roles"))
     table(pd.DataFrame([{"role": k, "label": t(r["label"]), "pages": ", ".join(t(PAGES[p][0]) for p in r["pages"]),
                          "segments": ", ".join(r["segments"]), "cities": ", ".join(r["cities"]), "names": t(r["pii"]),
-                         "export": r["export"], "admin": r["admin"], "execute": bool(r.get("execute", False))}
+                         "export": r["export"], "admin": r["admin"], "execute": bool(r.get("execute", False)),
+                         "jobs": "all" if r.get("execute") else ", ".join(r.get("jobs", []))}
                         for k, r in a["roles"].items()]))
     st.subheader(t("Departments"))
     table(pd.DataFrame([{"key": k, "name": t(v["name"])} for k, v in a["departments"].items()]))
@@ -619,16 +620,19 @@ def operations():
     guard("operations")
     import ops
     st.title("⚙️ " + t("Operations"))
-    if not user().execute:
+    keys = [k for k in ops.JOBS if user().can_run(k)]          # 2026-12-09: each role sees only its own jobs
+    if not keys:
         st.error(t("You do not have access to this page."))
         st.stop()
     st.caption(t("Runs the data pipeline on this machine. One job at a time; pages may be slow while a job writes the warehouse."))
     busy = ops.running()
     if busy:
         st.warning(f"{t('A job is running:')} {t(ops.JOBS[busy['job']][0])} · {busy['user']}")
-    keys = list(ops.JOBS)
     job = st.radio(t("Job"), keys, format_func=lambda k: t(ops.JOBS[k][0]))
     if st.button("▶️ " + t("Run"), type="primary", disabled=busy is not None):
+        if not user().can_run(job):                              # re-checked on the server at the click
+            st.error(t("You do not have access to this page."))
+            st.stop()
         box = st.empty()
         lines = []
 
@@ -645,6 +649,8 @@ def operations():
         (st.success if ok else st.error)(f"{t('Finished') if ok else t('Failed')} — {t('log')}: {log.name}")
     st.subheader(t("Audit log"))
     rows = ops.read_audit()
+    if not user().admin:                                         # user changes are for admins only
+        rows = [r for r in rows if str(r.get("action", "")).startswith("job:")]
     if rows:
         table(pd.DataFrame(rows))
     else:
@@ -973,7 +979,7 @@ def snowflake():
     kpi_cards([(t("Snowflake tables"), len(tabs), "❄️", "blue"),
                (t("Rows"), f"{int(tabs['rows'].sum()):,}", "🧮", "teal"),
                (t("Last copy"), str(sf.meta().get("synced_at", "—"))[:16].replace("T", " "), "🕒", "green")])
-    if user().execute and st.button("🔄 " + t("Copy from Snowflake now")):
+    if user().can_run("snowflake") and st.button("🔄 " + t("Copy from Snowflake now")):
         import ops
         with st.spinner(t("Running…")):
             try:
@@ -1028,6 +1034,59 @@ def snowflake():
         table(last.tail(12).iloc[::-1])
 
 
+# ─────────────────────────── 12. Data layers (Bronze / Silver / Gold) ───────────────────────────
+# Shady 2026-12-09: each team role reads the tables of its layers straight from the warehouse. Same rules as every
+# page: customer rows only inside the role's scope ({scope}), personal columns hidden or names masked by the role's
+# pii level, table names only from the warehouse catalogue (never typed), the security schema never listed.
+LAYERS = ("bronze", "silver", "gold")
+
+
+def layers():
+    guard("layers")
+    st.title("🗂️ " + t("Data layers"))
+    st.caption(t("Read the warehouse tables of each layer. Customer rows follow your role's scope; personal columns follow your role's name rule."))
+    allowed = [s for s in LAYERS if s in user().layers]
+    layer = st.radio(t("Layer"), allowed, horizontal=True, format_func=lambda s: s.capitalize())
+    cat = q(user(), "select table_name, column_name from information_schema.columns where table_schema = ? "
+                    "order by table_name, ordinal_position", (layer,), unscoped=True)
+    tabs = sorted(cat["table_name"].unique())
+    if not tabs:
+        st.info(t("No tables in this layer."))
+        st.stop()
+    name = st.selectbox(t("Table"), tabs)
+    if name not in tabs:
+        st.stop()
+    cols = cat.loc[cat["table_name"] == name, "column_name"].tolist()
+    rel = f'{layer}."{name}"'
+    if "customer_id" in cols:
+        where = "where customer_id in {scope}"
+    elif "segment" in cols and "*" not in user().segments:
+        where = "where segment in (" + ", ".join("'" + s.replace("'", "''") + "'" for s in user().segments) + ")"
+    elif "*" in user().segments and "*" in user().cities:
+        where = ""
+    else:
+        st.warning(t("This table has no customer key, so it is only shown to roles that see every customer."))
+        st.stop()
+    cid = safe_customer_id(st.text_input(t("Customer ID (optional)"), "")) if "customer_id" in cols else None
+    if cid:
+        where += f" and customer_id = '{cid}'"
+    try:
+        n = q(user(), f"select count(*) n from {rel} {where}", unscoped=not where)["n"].iloc[0]
+        df = q(user(), f"select * from {rel} {where} limit 500", unscoped=not where)
+    except PermissionError:
+        st.warning(t("This table has no customer key, so it is only shown to roles that see every customer."))
+        st.stop()
+    df = apply_pii(user(), df)
+    hidden = [c for c in df.columns if _personal(c) and not (c == "full_name" and user().pii == "masked")]
+    if user().pii != "full" and hidden:
+        df = df.drop(columns=hidden)
+        st.caption(t("Hidden for your role:") + " " + ", ".join(hidden))
+    kpi_cards([(t("Rows"), f"{int(n):,}", "🧮", "blue"), (t("Columns"), len(df.columns), "📋", "teal")])
+    st.dataframe(df, use_container_width=True, hide_index=True)
+    if user().export:
+        download(df, f"{layer}_{name}")
+
+
 PAGES = {
     "executive": ("Executive overview", "📊", executive),
     "customer360": ("Customer 360", "👤", customer360),
@@ -1040,4 +1099,5 @@ PAGES = {
     "operations": ("Operations", "⚙️", operations),
     "snowflake": ("Snowflake data", "❄️", snowflake),
     "portfolio": ("Lending portfolio report", "🏦", portfolio),
+    "layers": ("Data layers", "🗂️", layers),
 }

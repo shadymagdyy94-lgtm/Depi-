@@ -97,6 +97,24 @@ AR = {
     "Administrator": "مدير النظام", "Executive (all data, read only)": "تنفيذي (كل البيانات، عرض فقط)", "Risk analyst": "محلل مخاطر",
     "Lending officer": "موظف إقراض", "Collections agent (Mass segment)": "محصّل (شريحة Mass)",
     "Retail & payments manager": "مدير التجزئة والمدفوعات", "Customer service": "خدمة العملاء", "Data engineer": "مهندس بيانات",
+    # team roles + their jobs (2026-12-09)
+    "Ingestion engineer (Snowflake to Bronze)": "مهندس استيعاب البيانات (من Snowflake لـ Bronze)",
+    "Analytics engineer (Silver and Gold)": "مهندس تحليلات (Silver وGold)",
+    "Data quality and testing engineer": "مهندس جودة البيانات والاختبارات",
+    "BI analyst (Power BI and reports)": "محلل ذكاء أعمال (Power BI والتقارير)",
+    "Check the source freshness SLA (24 h)": "فحص حداثة البيانات من المصدر (حد 24 ساعة)",
+    "Data layers": "طبقات البيانات", "Layer": "الطبقة",
+    "No tables in this layer.": "مفيش جداول في الطبقة دي.", "Customer ID (optional)": "رقم العميل (اختياري)",
+    "Hidden for your role:": "مخفي لدورك:",
+    "Read the warehouse tables of each layer. Customer rows follow your role's scope; personal columns follow your role's name rule.":
+        "اقرأ جداول المستودع في كل طبقة. صفوف العملاء حسب نطاق دورك، والأعمدة الشخصية حسب قاعدة الأسماء بتاعة دورك.",
+    "This table has no customer key, so it is only shown to roles that see every customer.":
+        "الجدول ده مفيهوش رقم عميل، فبيظهر بس للأدوار اللي بتشوف كل العملاء.",
+    "Data-quality checks: Bronze contract tests, all dbt tests and the KPI report":
+        "فحوصات جودة البيانات: اختبارات عقد Bronze وكل اختبارات dbt وتقرير المؤشرات",
+    "Measure the four project KPIs (docs/test_and_dq_report.json)": "قياس مؤشرات المشروع الأربعة (docs/test_and_dq_report.json)",
+    "Export the tested Gold tables for Power BI (then press Refresh in Power BI)":
+        "تصدير جداول Gold المختبرة لـ Power BI (وبعدها اضغط Refresh في Power BI)",
     # data values
     "LOW": "منخفضة", "MEDIUM": "متوسطة", "HIGH": "عالية", "Mass": "Mass (عام)", "Affluent": "Affluent (ميسور)",
     "Premium": "Premium (مميز)", "SME Owner": "صاحب منشأة صغيرة", "Regular": "منتظم", "Late": "متأخر", "Paid Off": "مسدد",

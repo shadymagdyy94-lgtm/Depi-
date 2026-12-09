@@ -1,4 +1,5 @@
 """Actions for roles with execute: true (read + execute, 2026-11-30): run pipeline jobs and manage users.
+Since 2026-12-09 a role can also list the jobs it may run (access.yaml "jobs"); users stay admin-only.
 
 * Jobs are FIXED command lists (no free text from the page reaches a shell): ingest the day's extract into Bronze,
   rebuild Silver + Gold with tests, refresh Gold only, run the tests. One job at a time (lock file), output streamed to
@@ -41,6 +42,21 @@ JOBS = {
     ]),
     "snowflake": ("Copy the Snowflake Gold tables for the portfolio report", [
         (str(ROOT), [PY, "bronze/snowflake_sync.py"]),
+    ]),
+    # 2026-12-09: one job per team role (access.yaml "jobs"), so each role runs only its own checks
+    "freshness": ("Check the source freshness SLA (24 h)", [
+        (DBT_DIR, [DBT, "source", "freshness", *P]),
+    ]),
+    "dq": ("Data-quality checks: Bronze contract tests, all dbt tests and the KPI report", [
+        (str(ROOT), [PY, "-m", "pytest", "tests/test_bronze.py", "-q", "-p", "no:cacheprovider"]),
+        (DBT_DIR, [DBT, "test", *P]),
+        (str(ROOT), [PY, "tests/kpi_report.py"]),
+    ]),
+    "kpi": ("Measure the four project KPIs (docs/test_and_dq_report.json)", [
+        (str(ROOT), [PY, "tests/kpi_report.py"]),
+    ]),
+    "powerbi": ("Export the tested Gold tables for Power BI (then press Refresh in Power BI)", [
+        (str(ROOT), [PY, "powerbi/export_gold.py"]),
     ]),
 }
 LOCK_STALE = 3 * 3600          # a lock older than 3 h is a crashed run

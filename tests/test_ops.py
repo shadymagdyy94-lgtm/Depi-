@@ -21,15 +21,44 @@ def test_only_admin_role_executes():
     a = load_access()
     executors = [k for k, r in a["roles"].items() if r.get("execute")]
     assert executors == ["admin"]
-    for k, r in a["roles"].items():
-        assert ("operations" in r["pages"]) == bool(r.get("execute")), k
+    for k, r in a["roles"].items():           # the operations page = execute (every job) or a list of own jobs
+        assert ("operations" in r["pages"]) == bool(r.get("execute") or r.get("jobs")), k
 
 
 def test_user_flags():
     admin = build_user("t_admin", {"name": "A", "department": "data", "role": "admin"})
     exe = build_user("t_exec", {"name": "E", "department": "executive", "role": "executive"})
-    assert admin.execute and admin.can("operations")
-    assert not exe.execute and not exe.can("operations")
+    assert admin.execute and admin.can("operations") and set(admin.jobs) == set(ops.JOBS)
+    assert not exe.execute and not exe.can("operations") and exe.jobs == ()
+
+
+TEAM = {"ingestion_engineer": {"ingest", "snowflake", "freshness"}, "analytics_engineer": {"rebuild", "gold", "tests"},
+        "qa_engineer": {"dq", "tests", "freshness", "kpi"}, "bi_analyst": {"powerbi", "gold"}}
+
+
+@pytest.mark.parametrize("role", sorted(TEAM))
+def test_team_roles_run_only_their_jobs(role):
+    """2026-12-09: four different team roles; each runs its own jobs, none manages users or sees the users page."""
+    u = build_user(f"t_{role}", {"name": "T", "department": "data", "role": role})
+    assert set(u.jobs) == TEAM[role] and u.can("operations")
+    assert not u.execute and not u.admin and not u.can("admin")
+    assert all(u.can_run(j) == (j in TEAM[role]) for j in ops.JOBS)
+
+
+def test_team_roles_differ():
+    a = load_access()["roles"]
+    shapes = {(tuple(sorted(a[r]["pages"])), tuple(sorted(a[r]["jobs"])), a[r]["pii"]) for r in TEAM}
+    assert len(shapes) == len(TEAM)
+
+
+def test_unknown_job_in_config_stops_the_app(monkeypatch):
+    import auth
+    import yaml
+    a = yaml.safe_load(auth.ACCESS.read_text(encoding="utf-8"))
+    a["roles"]["qa_engineer"]["jobs"].append("rm -rf")
+    monkeypatch.setattr(auth.yaml, "safe_load", lambda _: a)
+    with pytest.raises(ValueError):
+        auth.load_access()
 
 
 def test_jobs_are_fixed_argv_lists():
@@ -37,6 +66,7 @@ def test_jobs_are_fixed_argv_lists():
         assert label and steps
         for cwd, argv in steps:
             assert isinstance(argv, list) and all(isinstance(x, str) for x in argv)
+            assert Path(cwd).exists() and all((Path(cwd) / a).exists() for a in argv[1:2] if a.endswith(".py"))
             assert Path(argv[0]).name.lower() in ("python.exe", "dbt.exe"), argv[0]
 
 

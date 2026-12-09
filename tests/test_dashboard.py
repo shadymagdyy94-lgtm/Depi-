@@ -135,3 +135,30 @@ def test_every_ui_string_has_arabic():
     keys = set(re.findall(r't\("([^"]+)"\)', src)) | set(re.findall(r"t\('([^']+)'\)", src))
     missing = sorted(k for k in keys if k not in AR)
     assert not missing, missing
+
+
+# ── Data layers page (2026-12-09): team roles read Bronze / Silver / Gold with the same scope + PII rules ──
+def test_layers_offer_only_the_roles_layers():
+    at = page_app("layers", "ingestion_engineer")
+    assert not at.exception
+    assert list(at.radio[0].options) == ["Bronze", "Silver"]
+    at = page_app("layers", "bi_analyst")
+    assert list(at.radio[0].options) == ["Silver", "Gold"]
+
+
+def test_layers_hide_personal_columns_for_pii_none():
+    at = page_app("layers", "ingestion_engineer")
+    at.radio[0].set_value("bronze").run()
+    at.selectbox[0].set_value("customers").run()
+    assert not at.exception
+    shown = list(at.dataframe[0].value.columns)
+    assert shown and not [c for c in shown if any(w in c.lower() for w in ("name", "phone", "email", "national", "birth"))]
+
+
+def test_layers_mask_names_for_masked_roles():
+    at = page_app("layers", "analytics_engineer")
+    at.radio[0].set_value("silver").run()
+    at.selectbox[0].set_value("stg_customers").run()
+    assert not at.exception
+    names = at.dataframe[0].value["full_name"].dropna().head(20)
+    assert len(names) and all("***" in n for n in names)

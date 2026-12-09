@@ -12,6 +12,8 @@
 #                  none   : no names, no single-customer pages
 #   export      -> may download CSV
 #   admin       -> may see the users / roles page
+#   jobs        -> operations jobs this role may run (team roles, 2026-12-09); users stay admin-only
+#   layers      -> warehouse layers on the "Data layers" page (bronze / silver / gold)
 #   execute     -> may CHANGE things (read + execute): edit users on the users page and run the pipeline on the
 #                  operations page. Every action is written to config/admin_audit.jsonl. Default false (read only).
 # Users live in config/users.yaml (NOT in git), managed with:  python dashboard/manage_users.py
@@ -28,7 +30,7 @@ departments:
 roles:
   admin:
     label: "Administrator"
-    pages: [executive, customer360, lending, collections, risk, retail, data_quality, admin, operations, snowflake, portfolio]
+    pages: [executive, customer360, lending, collections, risk, retail, data_quality, admin, operations, snowflake, portfolio, layers]
     segments: ["*"]
     cities: ["*"]
     pii: full
@@ -91,6 +93,47 @@ roles:
     pii: none
     export: true
     admin: false
+  # Project team roles (2026-12-09): read + run ONLY the jobs of their own layer (operations page); never users
+  ingestion_engineer:            # Snowflake extract + Bronze
+    label: "Ingestion engineer (Snowflake to Bronze)"
+    pages: [data_quality, snowflake, executive, portfolio, operations, layers]
+    segments: ["*"]
+    cities: ["*"]
+    pii: none
+    export: true
+    admin: false
+    jobs: [ingest, snowflake, freshness]
+    layers: [bronze, silver]
+  analytics_engineer:            # dbt Silver (SCD2) + Gold
+    label: "Analytics engineer (Silver and Gold)"
+    pages: [data_quality, customer360, risk, lending, executive, portfolio, operations, layers]
+    segments: ["*"]
+    cities: ["*"]
+    pii: masked
+    export: true
+    admin: false
+    jobs: [rebuild, gold, tests]
+    layers: [bronze, silver, gold]
+  qa_engineer:                   # orchestration, tests, data quality, KPIs
+    label: "Data quality and testing engineer"
+    pages: [data_quality, executive, portfolio, snowflake, operations, layers]
+    segments: ["*"]
+    cities: ["*"]
+    pii: none
+    export: true
+    admin: false
+    jobs: [dq, tests, freshness, kpi]
+    layers: [bronze, silver, gold]
+  bi_analyst:                    # Power BI and reporting
+    label: "BI analyst (Power BI and reports)"
+    pages: [executive, customer360, lending, collections, risk, retail, portfolio, snowflake, operations, layers]
+    segments: ["*"]
+    cities: ["*"]
+    pii: masked
+    export: true
+    admin: false
+    jobs: [powerbi, gold]
+    layers: [silver, gold]
 
 # Demo users created by `python dashboard/manage_users.py init` (random passwords -> config/initial_credentials.txt)
 demo_users:
