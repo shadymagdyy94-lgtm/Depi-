@@ -1,4 +1,4 @@
-# Phase 8 - run the real DAG locally:  RUN_AIRFLOW.bat  (UI)  or  RUN_AIRFLOW.bat test 2026-11-22  (one day, no UI)
+# Phase 8 - run the real DAG locally:  RUN_AIRFLOW.bat  (UI)  or  RUN_AIRFLOW.bat test 2026-12-10  (one day, no UI)
 # The project folder is mounted at /opt/fintech (the path the DAG uses on Azure too).
 services:
   airflow:

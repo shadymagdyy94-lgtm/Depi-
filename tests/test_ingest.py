@@ -21,7 +21,10 @@ import ingest_bronze as ib  # noqa: E402
 def lake(tmp_path, monkeypatch):
     src = tmp_path / "landing"
     src.mkdir()
-    with (ROOT / "data" / "csv" / "customers.csv").open(encoding="utf-8", newline="") as f:
+    sample = sorted((ROOT / "landing").glob("*/customers.csv"))      # the newest Snowflake extract (2026-12-09)
+    if not sample:
+        pytest.skip("no landing/<date>/customers.csv (run bronze/snowflake_extract.py --run)")
+    with sample[-1].open(encoding="utf-8", newline="") as f:
         rows = [r for _, r in zip(range(51), csv.reader(f))]              # header + 50 rows
     with (src / "customers.csv").open("w", encoding="utf-8", newline="") as f:
         csv.writer(f).writerows(rows)

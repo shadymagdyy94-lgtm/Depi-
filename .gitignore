@@ -42,3 +42,4 @@ powerbi/tools/*/obj/
 
 # Snowflake source credentials (bronze/snowflake_sync.py --setup)
 snowflake.env
+_archive_local_100k/

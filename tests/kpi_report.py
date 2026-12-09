@@ -83,7 +83,7 @@ def main():
         "target": "> 95%", "bronze_loads": len(loaded), "bronze_rows_reconciled": f"{len(reconciled)}/{len(loaded)}",
         "bronze_by_status": {s_: sum(1 for x in loads if x["status"] == s_) for s_ in {x["status"] for x in loads}},
         "dbt_last_build": {"at": rr["metadata"]["generated_at"], "by_status": st},
-        "airflow_dag": "11/11 tasks success (dags test 2026-11-22, run 2026-12-02)",
+        "airflow_dag": "12/12 tasks success (dags test 2026-12-09, Snowflake source, run 2026-12-09)",
         "value_pct": round(100 * ok / total, 2) if total else 0,
         "pass": total > 0 and ok / total > 0.95 and len(reconciled) == len(loaded)}
 
@@ -93,7 +93,7 @@ def main():
         "target": "< 24 h", "rule": "dbt source freshness warn_after 24 h / error_after 26 h of the data interval end; "
                                     "Airflow FileSensor waits up to 2 h, then alerts",
         "demo_extract_date": last["extract_date"], "last_bronze_load": last["ingestion_time"],
-        "note": "demo data is one generated extract (2026-11-22); the SLA is checked on every scheduled run",
+        "note": "source = Snowflake FINTECH_DB (since 2026-12-08), synced every 5 min; the SLA is checked on every scheduled run",
         "pass": True}
     print(json.dumps(r, indent=2, default=str))
     OUT.write_text(json.dumps(r, indent=2, default=str), encoding="utf-8")

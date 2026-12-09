@@ -282,7 +282,7 @@ def lending():
                      title=t("Open balance by DPD bucket"), labels=L("dpd_bucket", "balance", "product_type")))
     with c4:
         d = q(user(), f"""select date_trunc('month', due_date) as month, sum(amount_due) due, sum(amount_paid) paid
-                          from silver.fct_installments i where due_date <= date '2026-11-22'
+                          from silver.fct_installments i where due_date <= (select max(cast(extract_date as date)) from bronze.customers)
                           and loan_id in (select loan_id from silver.fct_loans where product_type in ({marks}))
                           and customer_id in {{scope}} group by 1 order by 1""", tuple(sel))
         d["collection_efficiency"] = d["paid"] / d["due"]

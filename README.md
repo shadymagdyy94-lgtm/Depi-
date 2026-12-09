@@ -28,7 +28,19 @@ DEPI FineTech Project/
 └── warehouse/fintech.duckdb local warehouse: schema bronze = views over the lake (git-ignored)
 ```
 
-## Source data (already generated)
+## Source data = Snowflake (since 2026-12-08)
+The project's data is the team's Snowflake database **FINTECH_DB** (BRONZE: 6 raw tables, a new batch every hour;
+SILVER / GOLD built by dbt Cloud). `bronze/snowflake_extract.py` maps it to our contract in `landing/<as-of>/` +
+`_SUCCESS`, then `ingest_bronze.py` → dbt → dashboard / Power BI as below. Connection: `snowflake.env` in the project
+folder (git-ignored; `python bronze\snowflake_sync.py --setup` writes it). A Windows task syncs every 5 minutes
+(`bronze/snowflake_autosync.py`). On a new PC, `SETUP_NEW_PC.bat` extracts from Snowflake and builds everything.
+```
+.venv\Scripts\python bronze\snowflake_extract.py --run     # newest Snowflake batch -> Bronze -> Silver / Gold
+```
+
+### Archived: the first generated dataset
+Moved on 2026-12-09 (not deleted) to `_archive_local_100k\` (git-ignored, see its README.txt): data/csv, parquet, excel,
+db, landing/2026-11-22, its Bronze partitions and warehouses. The generator below still rebuilds it into data/.
 100,000 fictional Egyptian customers, 2021-01-01 → 2026-11-22:
 customers, accounts, cards, loans, installments, collections, limits, customer_snapshots, transactions.
 Borrowers are split into **Regular**, **Late**, **Paid Off** and **Defaulted** — see `docs/data_dictionary.md`.

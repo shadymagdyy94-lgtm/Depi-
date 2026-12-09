@@ -1,5 +1,5 @@
 """
-Phase 4 — Bronze ingestion: operational extract (data/csv) -> lake/bronze (Parquet), never overwritten.
+Phase 4 — Bronze ingestion: the day's extract (landing/<date>/) -> lake/bronze (Parquet), never overwritten.
 
 Layout = the ADLS Gen2 layout of the architecture document (container "bronze"), so the same folders are uploaded
 as-is by bronze/upload_adls.py:
@@ -22,8 +22,10 @@ as-is by bronze/upload_adls.py:
   partitions — what dbt reads in the Silver phase (Synapse reads the same files through OPENROWSET).
 
 Run:
-  .venv\\Scripts\\python bronze\\ingest_bronze.py                       # all 9 tables, extract date 2026-11-22
-  .venv\\Scripts\\python bronze\\ingest_bronze.py --tables customers loans --extract-date 2026-11-23 --source-dir landing\\2026-11-23
+Source = Snowflake since 2026-12-08: bronze/snowflake_extract.py --run writes landing/<as-of>/ and calls this script.
+  .venv\\Scripts\\python bronze\\ingest_bronze.py --extract-date 2025-12-31 --source-dir landing\\2025-12-31
+  .venv\\Scripts\\python bronze\\ingest_bronze.py --tables customers loans --extract-date 2025-12-31 --source-dir landing\\2025-12-31 --supersede
+The first generated 100k extract (data/csv, 2026-11-22) is kept in _archive_local_100k/ and is no longer a default.
 """
 import argparse
 import csv
@@ -41,12 +43,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from contract import TABLES  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "data" / "csv"
+SOURCE = ROOT / "data" / "csv"          # first loads only (2026-11-29, log migration below); now _archive_local_100k/
 LAKE = ROOT / "lake"
 BRONZE = LAKE / "bronze"
 LOG = LAKE / "_audit" / "bronze_load_log.csv"
 WAREHOUSE = Path(os.getenv("FINTECH_WAREHOUSE", ROOT / "warehouse" / "fintech.duckdb"))   # autosync: a copy
-DEFAULT_EXTRACT = "2026-11-22"          # as-of date of the generated source data (data_generation)
 LOG_FIELDS = ["batch_id", "table", "extract_date", "source_file", "source_sha256", "rows_source", "rows_written",
               "status", "seconds", "ingestion_time", "source_path"]
 
@@ -179,8 +180,8 @@ def build_views() -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     ap.add_argument("--tables", nargs="*", default=list(TABLES), choices=list(TABLES))
-    ap.add_argument("--extract-date", default=DEFAULT_EXTRACT)
-    ap.add_argument("--source-dir", type=Path, default=SOURCE, help="folder of the day's CSV extract (landing folder)")
+    ap.add_argument("--extract-date", help="the extract's as-of date (required to load)")
+    ap.add_argument("--source-dir", type=Path, help="folder of the day's CSV extract, landing/<date> (required to load)")
     ap.add_argument("--supersede", action="store_true",
                     help="corrected re-delivery: move the existing partition of --tables aside, then load (tables required)")
     ap.add_argument("--views-only", action="store_true",
@@ -191,6 +192,8 @@ def main() -> None:
         build_views()
         print(f"views: {WAREHOUSE} (schema bronze)")
         return
+    if not (a.extract_date and a.source_dir):   # no default source any more: Snowflake is the source (2026-12-09)
+        raise SystemExit("--extract-date and --source-dir are required (Snowflake extract: landing/<as-of>/)")
     if a.supersede and set(a.tables) == set(TABLES):
         raise SystemExit("--supersede needs an explicit --tables list")
     datetime.strptime(a.extract_date, "%Y-%m-%d")

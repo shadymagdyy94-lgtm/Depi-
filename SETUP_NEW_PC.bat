@@ -3,9 +3,11 @@ REM ============================================================================
 REM  FinTech Customer 360 - one-click setup on a NEW computer (Windows 10/11).
 REM  1. Download the project:  https://github.com/shadymagdyy94-lgtm/Depi-  (Code -> Download ZIP, unzip)
 REM     or: git clone https://github.com/shadymagdyy94-lgtm/Depi-.git
-REM  2. Double-click this file. It takes about 15-20 minutes the first time (internet needed).
+REM  2. Put the snowflake.env you received privately in this folder (or answer the questions in step 3).
+REM  3. Double-click this file. It takes about 10-15 minutes the first time (internet needed).
 REM  It: checks Python 3.14 (installs it with winget if missing), creates .venv, installs the packages,
-REM  generates the same synthetic data (seed 42), builds Bronze -> Silver -> Gold with all tests,
+REM  extracts the project data from Snowflake (FINTECH_DB, the source system since 2026-12-08),
+REM  builds Bronze -> Silver -> Gold with all tests,
 REM  creates the dashboard users and installs the desktop icon "FinTech Customer 360".
 REM  Safe to run again: finished steps are skipped or redone without losing anything.
 REM  Every step is written to setup_new_pc.log in this folder.
@@ -42,11 +44,11 @@ if not exist "%VPY%" (
 "%VPY%" -m pip install --upgrade pip >> "%LOG%" 2>&1
 "%VPY%" -m pip install -r requirements.txt >> "%LOG%" 2>&1 || goto :fail
 
-echo [3/8] Synthetic data, seed 42 (5-10 min)
-if not exist "data\csv\transactions.csv" (
-  "%VPY%" data_generation\generate_data.py --formats csv parquet >> "%LOG%" 2>&1 || goto :fail
-) else (
-  echo     data\csv exists - kept >> "%LOG%"
+echo [3/8] Snowflake connection (snowflake.env, git-ignored)
+if not exist "snowflake.env" (
+  if defined SETUP_TEST ( echo     snowflake.env missing >> "%LOG%" & goto :fail )
+  echo     snowflake.env not found - type the connection details you received ^(password is hidden^):
+  "%VPY%" bronze\snowflake_sync.py --setup || goto :fail
 )
 
 echo [4/8] PII salt (random, stays on this PC)
@@ -56,8 +58,13 @@ if not exist "dbt\local_env.bat" (
   "%VPY%" bronze\set_pii_salt.py >> "%LOG%" 2>&1 || goto :fail
 )
 
-echo [5/8] Bronze
-"%VPY%" bronze\ingest_bronze.py >> "%LOG%" 2>&1 || goto :fail
+echo [5/8] Snowflake extract -^> Bronze
+set ASOF=
+"%VPY%" bronze\snowflake_extract.py --print-as-of > "%TEMP%\fintech_asof.txt" 2>> "%LOG%" || goto :fail
+for /f "usebackq delims=" %%d in ("%TEMP%\fintech_asof.txt") do set ASOF=%%d
+if not defined ASOF goto :fail
+echo     as of %ASOF% >> "%LOG%"
+"%VPY%" bronze\ingest_bronze.py --extract-date %ASOF% --source-dir "landing\%ASOF%" >> "%LOG%" 2>&1 || goto :fail
 
 echo [6/8] dbt: Silver + Gold with all tests (3-5 min)
 pushd dbt

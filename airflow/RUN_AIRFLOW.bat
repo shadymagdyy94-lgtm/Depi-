@@ -3,7 +3,8 @@ REM Phase 8 - the real Airflow DAG on this PC (Docker Desktop must be running). 
 REM DuckDB warehouse; ADLS upload and the Synapse pool are skipped. Close the dashboard first (DuckDB allows one writer).
 REM
 REM   RUN_AIRFLOW.bat                    start the Airflow UI  -> http://localhost:8080  (user admin, password printed below)
-REM   RUN_AIRFLOW.bat test 2026-11-22    run the whole DAG for one day, no UI (needs landing\2026-11-22\ with the 9 CSV + _SUCCESS)
+REM   RUN_AIRFLOW.bat test 2026-12-10    run the whole DAG for one day (today), no UI. Source = Snowflake (snowflake.env):
+REM                                      the first task extracts landing\<as-of>\ + _SUCCESS; FINTECH_SOURCE=files uses landing\<day>\
 REM   RUN_AIRFLOW.bat stop               stop Airflow
 REM The container rebuilds the bronze views with /opt/fintech paths: :winviews points them back at this PC afterwards
 REM (the dashboard and the Windows dbt / pytest read them).

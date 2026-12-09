@@ -14,8 +14,10 @@ sources:
         identifier: customers
       - name: bronze_accounts
         identifier: accounts
+        freshness: null    # not delivered by the Snowflake source (2026-12-09): empty, never reloaded
       - name: bronze_cards
         identifier: cards
+        freshness: null    # not delivered by the Snowflake source (2026-12-09): empty, never reloaded
       - name: bronze_loans
         identifier: loans
       - name: bronze_installments
@@ -28,3 +30,4 @@ sources:
         identifier: customer_snapshots
       - name: bronze_transactions
         identifier: transactions
+        freshness: null    # not delivered by the Snowflake source (2026-12-09): empty, never reloaded
