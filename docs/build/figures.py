@@ -23,7 +23,7 @@ def fig1_context():
     s.arrow(240, 450, 330, 350, "uses risk dashboards", color=MID, lx=250, ly=420)
     s.arrow(760, 160, 670, 240, "uses collections views", color=MID, lx=760, ly=200)
     s.arrow(760, 450, 670, 350, "develops & operates", color=MID, lx=760, ly=420)
-    s.box(40, 255, 230, 85, "Operational Source System", ["Simulated core-banking DB", "(SQLite, Faker-generated)"],
+    s.box(40, 255, 230, 85, "Snowflake FINTECH_DB", ["the source system (cloud)", "team-loaded, new batch hourly"],
           tag="[External System]", stroke=SILVER, fill="#F3F4F6", dash=True)
     s.arrow(270, 297, 330, 297, color=DATA)
     s.text(300, 288, "daily", size=10, color=DATA, italic=True)
@@ -44,12 +44,12 @@ def fig2_container():
     # outside Azure
     s.rect(20, 60, 210, 600, fill="#F9FAFB", stroke=SILVER, dash=True)
     s.text(125, 82, "Outside Azure (local / source side)", size=11, color=MID, weight=600)
-    s.box(35, 100, 180, 100, "Data Generator", ["Python + Faker (local)", "builds the simulated", "operational DB"], tag="[Script]", stroke=SILVER)
-    s.box(35, 250, 180, 110, "Operational Source DB", ["SQLite fintech_source.db", "= source of truth", "(simulated core banking)"],
+    s.box(35, 100, 180, 100, "Team generator", ["Python job (hourly)", "writes new batches", "into Snowflake"], tag="[Script]", stroke=SILVER)
+    s.box(35, 250, 180, 110, "Snowflake FINTECH_DB", ["BRONZE: 6 raw tables", "= source of truth", "(SILVER/GOLD: dbt Cloud)"],
           tag="[Database]", stroke=SILVER)
-    s.box(35, 410, 180, 100, "Daily Extract", ["9 CSV files", "landing folder", "one set per day"], tag="[File drop]", stroke=SILVER)
+    s.box(35, 410, 180, 100, "Snowflake Extract", ["snowflake_extract.py", "landing/<as-of>/ + _SUCCESS", "9 CSV, our contract"], tag="[File drop]", stroke=SILVER)
     s.arrow(125, 200, 125, 250, color=DATA)
-    s.arrow(125, 360, 125, 410, "export", color=DATA, lx=160, ly=390)
+    s.arrow(125, 360, 125, 410, "extract", color=DATA, lx=160, ly=390)
     # Azure boundary
     s.rect(250, 60, 830, 680, fill="#F0F7FF", stroke=BLUE, dash=True)
     s.text(265, 80, "Microsoft Azure — rg-fintech-customer360-dev", size=12, color=BLUE, weight=700, anchor="start")
@@ -117,7 +117,7 @@ def fig3_dbt():
 def fig4_dag():
     s = Svg(1000, 330)
     s.text(500, 26, "DAG fintech_customer360 — daily 02:00, SLA: Gold ready by 06:00", size=15, color=NAVY, weight=700)
-    tasks = [("wait_for_extract", "_SUCCESS sensor, ≤2h"), ("ingest_bronze", "Python, ~1 min"), ("bronze_contract_checks", "pytest, ~1 min"),
+    tasks = [("extract_from_snowflake", "Snowflake → landing"), ("wait_for_extract", "_SUCCESS sensor, ≤2h"), ("ingest_bronze", "Python, ~1 min"), ("bronze_contract_checks", "pytest, ~1 min"),
              ("resume_sql_pool", "Azure API, ~5 min"), ("dbt_source_freshness", "dbt, <1 min"), ("dbt_build_staging", "run + test, ~5 min"),
              ("dbt_snapshot", "SCD2, ~5 min"), ("dbt_build_silver", "run + test, ~15 min"), ("dbt_build_gold", "run + test, ~10 min"),
              ("refresh_powerbi", "REST API, ~10 min"), ("pause_sql_pool", "Azure API, trigger_rule=all_done")]
@@ -126,10 +126,10 @@ def fig4_dag():
     for i, (t, d) in enumerate(tasks):
         row = 0 if i < 6 else 1
         col = i if i < 6 else i - 6
-        x = 15 + col * 163 if row == 0 else 95 + col * 163
+        x = 15 + col * 163
         y = 70 if row == 0 else 200
         pos.append((x, y))
-        c = PURPLE if t in ("wait_for_extract", "resume_sql_pool", "pause_sql_pool", "refresh_powerbi") else (BRONZE if "bronze" in t else NAVY)
+        c = BRONZE if t == "extract_from_snowflake" else PURPLE if t in ("wait_for_extract", "resume_sql_pool", "pause_sql_pool", "refresh_powerbi") else (BRONZE if "bronze" in t else NAVY)
         s.rect(x, y, w - 18, h, fill="#fff", stroke=c, sw=2)
         s.text(x + (w - 18) / 2, y + 26, t, size=11, color=NAVY, weight=700)
         s.text(x + (w - 18) / 2, y + 45, d, size=10, color=MID)
@@ -146,7 +146,7 @@ def fig4_dag():
 
 def fig5_medallion():
     s = Svg(1000, 295)
-    cols = [(20, 150, "SOURCE", "#F3F4F6", SILVER, ["Operational DB", "(simulated)", "daily CSV extract", "9 tables"]),
+    cols = [(20, 150, "SOURCE", "#F3F4F6", SILVER, ["Snowflake", "FINTECH_DB", "extract to CSV", "9-table contract"]),
             (200, 210, "🥉 BRONZE", "#FFF7ED", BRONZE, ["ADLS Gen2, Parquet", "partition extract_date", "+ ingestion_time", "+ source_file, batch_id",
              "zero transformation", "immutable, replayable"]),
             (440, 230, "🥈 SILVER", "#F3F4F6", SILVER, ["Synapse Dedicated Pool", "stg_* (clean, PII hashed)", "customer_history_snapshot",
