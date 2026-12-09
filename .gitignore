@@ -43,3 +43,6 @@ powerbi/tools/*/obj/
 # Snowflake source credentials (bronze/snowflake_sync.py --setup)
 snowflake.env
 _archive_local_100k/
+
+# team task sheets (names + Snowflake admin SQL) - kept out of the public repo
+Team Tasks/
