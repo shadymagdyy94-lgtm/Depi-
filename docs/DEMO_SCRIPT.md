@@ -21,11 +21,11 @@ generator about 1 h before the session so the live screens match the slides.
 | 3 | `lake\_audit\bronze_load_log.csv` | Every file: rows in = rows written, a SHA-256 fingerprint, older batches superseded and kept. |
 | 4 | One customer in `silver.dim_customer_history` | Each change of risk band is a new version; exactly one is current. |
 | 5 | Power BI → Customer 360, then move the As-of date back | The same customer as they were on that date — this is the SCD2 history at work. |
-| 6 | Departments app: log in as collections, then as retail | Same platform, different rows and masked personal data per role. |
+| 6 | Departments app: log in as `collector1` (collections: Mass segment only, full names), then as `lending1` (all segments, names masked) | Same platform, different rows and masked personal data per role. |
 
 ## Numbers to remember (Snowflake, 8 Dec 20:28 batch)
 - 7,000 customers · 35,000 loans · 240,342 installments · 42,000 collections · 14,000 limit events · 20,907 customer updates
-- 26,969 customer versions, 0 gaps · 138 dbt steps (0 errors, 1 warning) · 111 data tests · 39/39 Bronze loads reconciled
+- 26,969 customer versions, 0 gaps · 138 dbt steps (0 errors, 1 warning) · 111 data tests · 57/57 Bronze loads reconciled (9 Dec; every Airflow run adds 6 loads + 6 superseded)
 - 77.4 M EGP outstanding · NPL 23.2% · 33.2% of the open book overdue · default 5.31% · recovery 32.3% · arrears 25.3 M EGP
 
 ## Likely questions
