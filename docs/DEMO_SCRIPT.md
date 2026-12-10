@@ -2,8 +2,8 @@
 
 Deck: "FinTech Customer 360 Lakehouse — DEPI Final Demo" (16 slides, ~9 min) + live demo (~6 min) + questions.
 Data: **Snowflake FINTECH_DB is the project's source** (decided 2026-12-09). The first generated 100k dataset is kept in
-`_archive_local_100k\` and is not used. Slide numbers are from the 8 Dec 20:28 Snowflake batch: pause the hourly
-generator about 1 h before the session so the live screens match the slides.
+`_archive_local_100k\` and is not used. Slide numbers are approximate (≈) because Snowflake adds a batch every hour; they already allow for a few
+more batches. Say "about" when presenting them.
 
 ## Before the session (15 min earlier)
 1. Docker Desktop running. Close the departments app and Power BI (DuckDB allows one writer).
@@ -23,10 +23,10 @@ generator about 1 h before the session so the live screens match the slides.
 | 5 | Power BI → Customer 360, then move the As-of date back | The same customer as they were on that date — this is the SCD2 history at work. |
 | 6 | Departments app: log in as `collector1` (collections: Mass segment only, full names), then as `lending1` (all segments, names masked) | Same platform, different rows and masked personal data per role. |
 
-## Numbers to remember (Snowflake, 8 Dec 20:28 batch)
-- 7,000 customers · 35,000 loans · 240,342 installments · 42,000 collections · 14,000 limit events · 20,907 customer updates
-- 26,969 customer versions, 0 gaps · 138 dbt steps (0 errors, 1 warning) · 111 data tests · 57/57 Bronze loads reconciled (9 Dec; every Airflow run adds 6 loads + 6 superseded)
-- 77.4 M EGP outstanding · NPL 23.2% · 33.2% of the open book overdue · default 5.31% · recovery 32.3% · arrears 25.3 M EGP
+## Numbers to remember (Snowflake, approximate — grows hourly)
+- ≈ 7,550 customers · ≈ 37,750 loans · ≈ 259,000 installments · ≈ 45,300 collections · ≈ 15,100 limit events · ≈ 22,500 customer updates
+- ≈ 29,100 customer versions, 0 gaps · 138 dbt steps (0 errors, 1 warning) · 111 data tests · every Bronze load reconciled
+- ≈ 89 M EGP outstanding · NPL ≈ 21% · ≈ 30% of the open book overdue · default ≈ 5% · recovery ≈ 32% · arrears ≈ 26 M EGP
 
 ## Likely questions
 - **Where does the data come from?** Snowflake FINTECH_DB; the team's job adds a batch every hour, the platform syncs every 5 minutes.
