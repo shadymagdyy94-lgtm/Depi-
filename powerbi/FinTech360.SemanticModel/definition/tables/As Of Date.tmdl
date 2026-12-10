@@ -37,3 +37,4 @@ table 'As Of Date'
 				    Source
 
 	annotation PBI_ResultType = Table
+

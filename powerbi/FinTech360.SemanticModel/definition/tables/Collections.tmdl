@@ -19,8 +19,8 @@ table Collections
 
 	column week_start_sk
 		dataType: int64
-		formatString: 0
 		isHidden
+		formatString: 0
 		lineageTag: 1274b1eb-3c45-5808-a20e-eef66d30fc70
 		summarizeBy: none
 		sourceColumn: week_start_sk
@@ -133,3 +133,4 @@ table Collections
 				    Source
 
 	annotation PBI_ResultType = Table
+

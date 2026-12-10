@@ -2,3 +2,6 @@ role 'Segment Student'
 	modelPermission: read
 
 	tablePermission Segment = Segment[segment] = "Student"
+
+	annotation PBI_Id = 9a4b968168894260adcbb21902c97483
+

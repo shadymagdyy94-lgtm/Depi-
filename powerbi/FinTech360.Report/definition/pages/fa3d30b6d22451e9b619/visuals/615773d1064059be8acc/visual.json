@@ -1,12 +1,12 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "615773d1064059be8acc",
   "position": {
     "x": 20,
     "y": 720,
     "z": 14000,
-    "width": 610,
     "height": 260,
+    "width": 610,
     "tabOrder": 14000
   },
   "visual": {
@@ -27,7 +27,8 @@
                 }
               },
               "queryRef": "Portfolio Snapshot.bucket",
-              "nativeQueryRef": "bucket"
+              "nativeQueryRef": "bucket",
+              "active": true
             }
           ]
         },
@@ -65,11 +66,9 @@
             },
             "direction": "Ascending"
           }
-        ],
-        "isDefaultSort": false
+        ]
       }
     },
-    "drillFilterOtherVisuals": true,
     "visualContainerObjects": {
       "title": [
         {
@@ -105,6 +104,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

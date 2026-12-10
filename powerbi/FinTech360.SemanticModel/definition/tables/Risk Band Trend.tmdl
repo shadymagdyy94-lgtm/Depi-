@@ -7,8 +7,8 @@ table 'Risk Band Trend'
 
 	column snapshot_date_sk
 		dataType: int64
-		formatString: 0
 		isHidden
+		formatString: 0
 		lineageTag: dfece619-6311-568e-a952-021062c42789
 		summarizeBy: none
 		sourceColumn: snapshot_date_sk
@@ -67,3 +67,4 @@ table 'Risk Band Trend'
 				    Source
 
 	annotation PBI_ResultType = Table
+

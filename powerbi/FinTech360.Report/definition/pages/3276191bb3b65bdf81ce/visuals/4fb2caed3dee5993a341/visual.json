@@ -1,12 +1,12 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "4fb2caed3dee5993a341",
   "position": {
     "x": 650,
     "y": 720,
     "z": 15000,
-    "width": 610,
     "height": 260,
+    "width": 610,
     "tabOrder": 15000
   },
   "visual": {
@@ -27,25 +27,8 @@
                 }
               },
               "queryRef": "Risk Band Trend.snapshot_date",
-              "nativeQueryRef": "snapshot_date"
-            }
-          ]
-        },
-        "Y": {
-          "projections": [
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Risk Band Trend"
-                    }
-                  },
-                  "Property": "Band Customers"
-                }
-              },
-              "queryRef": "Risk Band Trend.Band Customers",
-              "nativeQueryRef": "Band Customers"
+              "nativeQueryRef": "snapshot_date",
+              "active": true
             }
           ]
         },
@@ -66,10 +49,27 @@
               "nativeQueryRef": "risk_band"
             }
           ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Risk Band Trend"
+                    }
+                  },
+                  "Property": "Band Customers"
+                }
+              },
+              "queryRef": "Risk Band Trend.Band Customers",
+              "nativeQueryRef": "Band Customers"
+            }
+          ]
         }
       }
     },
-    "drillFilterOtherVisuals": true,
     "visualContainerObjects": {
       "title": [
         {
@@ -105,6 +105,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

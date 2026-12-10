@@ -2,3 +2,6 @@ role 'Segment Mass'
 	modelPermission: read
 
 	tablePermission Segment = Segment[segment] = "Mass"
+
+	annotation PBI_Id = 2b70aa2f8e7c4f73b53c8c88fdaafbfe
+

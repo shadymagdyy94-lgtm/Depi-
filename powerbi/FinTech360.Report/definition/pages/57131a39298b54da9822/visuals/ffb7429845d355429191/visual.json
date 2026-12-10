@@ -1,12 +1,12 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "ffb7429845d355429191",
   "position": {
     "x": 650,
     "y": 720,
     "z": 15000,
-    "width": 610,
     "height": 260,
+    "width": 610,
     "tabOrder": 15000
   },
   "visual": {
@@ -27,25 +27,8 @@
                 }
               },
               "queryRef": "Limit History.valid_from",
-              "nativeQueryRef": "valid_from"
-            }
-          ]
-        },
-        "Y": {
-          "projections": [
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Limit History"
-                    }
-                  },
-                  "Property": "Credit Limit (version)"
-                }
-              },
-              "queryRef": "Limit History.Credit Limit (version)",
-              "nativeQueryRef": "Credit Limit (version)"
+              "nativeQueryRef": "valid_from",
+              "active": true
             }
           ]
         },
@@ -66,10 +49,27 @@
               "nativeQueryRef": "limit_type"
             }
           ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Limit History"
+                    }
+                  },
+                  "Property": "Credit Limit (version)"
+                }
+              },
+              "queryRef": "Limit History.Credit Limit (version)",
+              "nativeQueryRef": "Credit Limit (version)"
+            }
+          ]
         }
       }
     },
-    "drillFilterOtherVisuals": true,
     "visualContainerObjects": {
       "title": [
         {
@@ -105,6 +105,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

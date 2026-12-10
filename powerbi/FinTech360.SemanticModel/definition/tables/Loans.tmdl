@@ -19,8 +19,8 @@ table Loans
 
 	column disbursement_date_sk
 		dataType: int64
-		formatString: 0
 		isHidden
+		formatString: 0
 		lineageTag: 37d02100-6b42-52f2-85f0-405c5ac368ea
 		summarizeBy: none
 		sourceColumn: disbursement_date_sk
@@ -150,3 +150,4 @@ table Loans
 				    Source
 
 	annotation PBI_ResultType = Table
+

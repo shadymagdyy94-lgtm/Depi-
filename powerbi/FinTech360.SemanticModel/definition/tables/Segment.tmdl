@@ -18,3 +18,4 @@ table Segment
 				    Source
 
 	annotation PBI_ResultType = Table
+

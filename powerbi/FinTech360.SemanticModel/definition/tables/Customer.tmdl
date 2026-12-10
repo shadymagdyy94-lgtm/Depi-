@@ -207,3 +207,4 @@ table Customer
 				    Source
 
 	annotation PBI_ResultType = Table
+

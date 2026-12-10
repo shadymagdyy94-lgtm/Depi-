@@ -2,3 +2,6 @@ role 'Segment Affluent'
 	modelPermission: read
 
 	tablePermission Segment = Segment[segment] = "Affluent"
+
+	annotation PBI_Id = 3d78e60a7bf04254849a0c304d8ea371
+

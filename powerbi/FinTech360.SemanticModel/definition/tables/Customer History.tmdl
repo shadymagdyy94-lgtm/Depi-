@@ -100,3 +100,4 @@ table 'Customer History'
 				    Source
 
 	annotation PBI_ResultType = Table
+

@@ -15,8 +15,8 @@ table 'Portfolio Snapshot'
 
 	column snapshot_date_sk
 		dataType: int64
-		formatString: 0
 		isHidden
+		formatString: 0
 		lineageTag: 642f9b0e-f2c5-510c-8cca-7758280eee95
 		summarizeBy: none
 		sourceColumn: snapshot_date_sk
@@ -102,3 +102,4 @@ table 'Portfolio Snapshot'
 				    Source
 
 	annotation PBI_ResultType = Table
+

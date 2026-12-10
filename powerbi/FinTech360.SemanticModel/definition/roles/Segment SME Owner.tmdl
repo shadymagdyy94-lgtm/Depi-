@@ -2,3 +2,6 @@ role 'Segment SME Owner'
 	modelPermission: read
 
 	tablePermission Segment = Segment[segment] = "SME Owner"
+
+	annotation PBI_Id = 21562ca45b48424580d560b7f481e78b
+

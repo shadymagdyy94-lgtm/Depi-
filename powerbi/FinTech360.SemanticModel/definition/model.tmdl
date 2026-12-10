@@ -10,6 +10,8 @@ annotation __PBI_TimeIntelligenceEnabled = 0
 
 annotation PBI_QueryOrder = ["DataFolder", "Date", "Segment", "Customer", "Customer History", "Limit History", "Loans", "Installments", "Loan Performance", "Collections", "Portfolio Snapshot", "Risk Band Trend", "Risk Migration", "As Of Date"]
 
+annotation PBI_ProTooling = ["DevMode"]
+
 ref table Date
 ref table Segment
 ref table Customer
@@ -29,3 +31,4 @@ ref role 'Segment Affluent'
 ref role 'Segment Premium'
 ref role 'Segment SME Owner'
 ref role 'Segment Student'
+

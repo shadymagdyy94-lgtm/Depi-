@@ -2,3 +2,6 @@ role 'Segment Premium'
 	modelPermission: read
 
 	tablePermission Segment = Segment[segment] = "Premium"
+
+	annotation PBI_Id = 82068294e76a4078bc4744163ff57a40
+

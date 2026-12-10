@@ -94,8 +94,8 @@ table 'Risk Migration'
 
 	column migration_date_sk
 		dataType: int64
-		formatString: 0
 		isHidden
+		formatString: 0
 		lineageTag: 671d3310-f57c-5cc9-8402-e76deafc2741
 		summarizeBy: none
 		sourceColumn: migration_date_sk
@@ -137,3 +137,4 @@ table 'Risk Migration'
 				    Source
 
 	annotation PBI_ResultType = Table
+

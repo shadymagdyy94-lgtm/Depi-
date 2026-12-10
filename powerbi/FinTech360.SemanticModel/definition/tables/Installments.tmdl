@@ -40,8 +40,8 @@ table Installments
 
 	column due_date_sk
 		dataType: int64
-		formatString: 0
 		isHidden
+		formatString: 0
 		lineageTag: bdd1160f-96a2-5ea1-9df8-3be74101bb5c
 		summarizeBy: none
 		sourceColumn: due_date_sk
@@ -110,3 +110,4 @@ table Installments
 				    Source
 
 	annotation PBI_ResultType = Table
+

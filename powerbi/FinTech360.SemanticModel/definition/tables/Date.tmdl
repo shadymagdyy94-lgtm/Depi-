@@ -4,8 +4,8 @@ table Date
 
 	column date_sk
 		dataType: int64
-		formatString: 0
 		isHidden
+		formatString: 0
 		lineageTag: 170aa9da-eaeb-5c6e-afcc-34c786971619
 		summarizeBy: none
 		sourceColumn: date_sk
@@ -14,8 +14,8 @@ table Date
 
 	column full_date
 		dataType: dateTime
-		formatString: yyyy-mm-dd
 		isKey
+		formatString: yyyy-mm-dd
 		lineageTag: f993cd44-dabd-5c9b-9de3-3ada2e25c47e
 		summarizeBy: none
 		sourceColumn: full_date
@@ -103,3 +103,4 @@ table Date
 				    Source
 
 	annotation PBI_ResultType = Table
+

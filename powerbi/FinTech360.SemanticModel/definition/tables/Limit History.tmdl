@@ -83,3 +83,4 @@ table 'Limit History'
 				    Source
 
 	annotation PBI_ResultType = Table
+

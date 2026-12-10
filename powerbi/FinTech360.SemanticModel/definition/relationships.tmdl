@@ -65,3 +65,4 @@ relationship b1f22840-1640-5ef3-8857-8b21be5f652b
 relationship d1c302a3-acad-5ab9-9496-4fd8e5662c45
 	fromColumn: 'Risk Band Trend'.snapshot_date_sk
 	toColumn: Date.date_sk
+

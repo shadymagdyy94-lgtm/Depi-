@@ -23,8 +23,8 @@ table 'Loan Performance'
 
 	column cohort_month_sk
 		dataType: int64
-		formatString: 0
 		isHidden
+		formatString: 0
 		lineageTag: 1a21831b-3222-572e-9c31-b8403a607d0f
 		summarizeBy: none
 		sourceColumn: cohort_month_sk
@@ -218,3 +218,4 @@ table 'Loan Performance'
 				    Source
 
 	annotation PBI_ResultType = Table
+
