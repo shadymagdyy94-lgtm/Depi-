@@ -1,6 +1,6 @@
 # Demo script — DEPI final presentation (Thursday 10 Dec 2026)
 
-Deck: "FinTech Customer 360 Lakehouse — DEPI Final Demo" (16 slides, ~9 min) + live demo (~6 min) + questions.
+Deck: "FinTech Customer 360 Lakehouse — DEPI Final Demo" (17 slides, ~9.5 min; slide 15 = the six USPs) + live demo (~6 min) + questions.
 Data: **Snowflake FINTECH_DB is the project's source** (decided 2026-12-09). The first generated 100k dataset is kept in
 `_archive_local_100k\` and is not used. Slide numbers are approximate (≈) because Snowflake adds a batch every hour; they already allow for a few
 more batches. Say "about" when presenting them.
